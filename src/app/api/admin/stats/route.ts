@@ -8,7 +8,7 @@ export async function GET(req: import('next/server').NextRequest) {
   const [totalUsers, totalOrders, pendingReceipts, totalRevenue, recentOrders, topBranches] = await Promise.all([
     prisma.user.count({ where: { role: 'CUSTOMER' } }),
     prisma.order.count(),
-    prisma.receipt.count({ where: { status: 'PENDING' } }),
+    prisma.receipt.count({ where: { status: { in: ['PENDING', 'FLAGGED'] } } }),
     prisma.order.aggregate({ _sum: { totalAmount: true }, where: { status: 'COMPLETED' } }),
     prisma.order.findMany({
       take: 5,

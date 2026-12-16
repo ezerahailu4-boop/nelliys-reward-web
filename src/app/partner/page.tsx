@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowLeft, ArrowRight, CheckCircle, Coffee, TrendingUp, Users, Zap, Mail, Phone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import InquiryForm from '@/components/InquiryForm'
 
 export const metadata: Metadata = {
   title: 'Partner With Us',
@@ -82,17 +83,25 @@ export default function PartnerPage() {
         </div>
       </section>
 
-      <section className="max-w-3xl mx-auto px-4 py-16 text-center">
-        <h2 className="font-display text-3xl font-bold text-amber-900 mb-4">Ready to Get Started?</h2>
-        <p className="text-amber-700/70 mb-8">Reach out and we&apos;ll get back to you within 24 hours.</p>
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <a href="mailto:hello@nelliyrewards.com?subject=Partnership Inquiry" className="inline-flex items-center justify-center gap-2 px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all">
-            <Mail className="w-5 h-5" /> Email Us
-          </a>
-          <a href="tel:+251976222266" className="inline-flex items-center justify-center gap-2 px-8 py-3 border-2 border-amber-300 text-amber-700 font-semibold rounded-xl hover:bg-amber-50 transition-all">
-            <Phone className="w-5 h-5" /> +251 976 222 266
-          </a>
+      <section className="max-w-3xl mx-auto px-4 py-16 text-center space-y-10">
+        <div>
+          <h2 className="font-display text-3xl font-bold text-amber-900 mb-4">Ready to Get Started?</h2>
+          <p className="text-amber-700/70 mb-6">Submit your partner application below or reach out directly.</p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <a href="mailto:hello@nelliyrewards.com?subject=Partnership Inquiry" className="inline-flex items-center justify-center gap-2 px-8 py-3 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all">
+              <Mail className="w-5 h-5" /> Email Us
+            </a>
+            <a href="tel:+251976222266" className="inline-flex items-center justify-center gap-2 px-8 py-3 border-2 border-amber-300 text-amber-700 font-semibold rounded-xl hover:bg-amber-50 transition-all">
+              <Phone className="w-5 h-5" /> +251 976 222 266
+            </a>
+          </div>
         </div>
+        <InquiryForm
+          context="Partner Application"
+          title="Partner Application"
+          subtitle="Tell us about your cafe or business and we'll get back within 24 hours."
+          placeholder="Branch locations, daily customer volume, and how you'd like to partner..."
+        />
       </section>
 
       <footer className="text-center py-8 text-amber-500 text-sm border-t border-amber-100">

@@ -7,6 +7,7 @@ import { sendPasswordResetEmail } from '@/lib/email'
 import { toE164, isValidE164 } from '@/lib/phone'
 import { verifyFirebaseToken } from '@/lib/firebase'
 import { rateLimit } from '@/lib/rateLimit'
+import crypto from 'crypto'
 
 const requestSchema = z.object({
   identifier: z.string().optional(),
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
       })
 
       if (user && user.email) {
-        const code = Math.floor(100000 + Math.random() * 900000).toString()
+        const code = crypto.randomInt(100000, 1000000).toString()
         const expires = new Date(Date.now() + 15 * 60 * 1000) // 15 min
         await prisma.settings.upsert({
           where: { key },
@@ -79,7 +80,7 @@ export async function POST(req: NextRequest) {
         })
 
         if (user) {
-          const code = Math.floor(100000 + Math.random() * 900000).toString()
+          const code = crypto.randomInt(100000, 1000000).toString()
           const expires = new Date(Date.now() + 15 * 60 * 1000) // 15 min
           await prisma.settings.upsert({
             where: { key },
@@ -143,11 +144,14 @@ export async function PATCH(req: NextRequest) {
     // 1. Verify via Firebase Token (if Phone Auth OTP was used client-side)
     if (firebaseToken) {
       const decoded = await verifyFirebaseToken(firebaseToken)
-      if (decoded) {
-        if (!user && decoded.phone_number) {
-          user = await prisma.user.findFirst({ where: { phone: decoded.phone_number } })
+      if (decoded?.phone_number) {
+        const tokenPhone = toE164(decoded.phone_number)
+        if (!user) {
+          user = await prisma.user.findFirst({ where: { phone: tokenPhone } })
         }
-        if (user) verified = true
+        if (user && user.phone === tokenPhone) {
+          verified = true
+        }
       }
     }
 

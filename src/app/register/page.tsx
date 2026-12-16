@@ -66,7 +66,6 @@ export default function RegisterPage() {
           phone: normalizedPhone,
           password: form.password,
           referralCode: form.referralCode.trim() || undefined,
-          isVerified: false,
         }),
       })
 

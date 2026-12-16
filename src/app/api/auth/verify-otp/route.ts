@@ -5,12 +5,13 @@ import { rateLimit } from '@/lib/rateLimit'
 import { z } from 'zod'
 import { OTP_EXPIRY_MS, OTP_LENGTH } from '@/lib/constants'
 import { toE164, isValidE164 } from '@/lib/phone'
+import crypto from 'crypto'
 
 const sendSchema = z.object({ phone: z.string().min(9).max(15) })
 const verifySchema = z.object({ phone: z.string().min(9).max(15), code: z.string().length(OTP_LENGTH) })
 
 function generateOtp(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString()
+  return crypto.randomInt(100000, 1000000).toString()
 }
 
 // POST — send OTP
@@ -53,6 +54,11 @@ export async function POST(req: NextRequest) {
 
 // PATCH — verify OTP
 export async function PATCH(req: NextRequest) {
+  const ip = req.headers.get('x-forwarded-for') ?? 'unknown'
+  if (!rateLimit(`otp-verify:${ip}`, 10, 10 * 60 * 1000)) {
+    return NextResponse.json({ error: 'Too many verification attempts. Try again later.' }, { status: 429 })
+  }
+
   try {
     const { phone: rawPhone, code } = verifySchema.parse(await req.json())
     const phone = toE164(rawPhone)

@@ -7,6 +7,7 @@ import { Toaster } from 'sonner'
 import KnifeNavbarWithLang from '@/components/KnifeNavbarWithLang'
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://nelliyrewards.com'),
   title: {
     default: "Nelliy's Rewards | Coffee loyalty in Addis Ababa",
     template: "%s | Nelliy's Rewards",

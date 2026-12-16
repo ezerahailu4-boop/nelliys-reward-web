@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth'
+import { REFERRAL_BONUS } from '@/lib/constants'
 
 export async function GET() {
   const { error, session } = await requireAuth()
@@ -14,7 +15,7 @@ export async function GET() {
     orderBy: { createdAt: 'desc' },
   })
 
-  const totalEarned = referrals.length * 200
+  const totalEarned = referrals.length * REFERRAL_BONUS
 
   return NextResponse.json({ referrals, totalEarned, count: referrals.length })
 }

@@ -57,6 +57,11 @@ export async function POST(req: NextRequest) {
 
     // --- CNET QR: external POS receipt QR (encrypted, treat as visit scan) ---
     if (!parsed && isCnetQr(qrCode)) {
+      if (QR_SCAN_POINTS <= 0) {
+        return NextResponse.json({
+          error: 'QR check-in points are currently disabled. Please upload your receipt photo to earn points!',
+        }, { status: 400 })
+      }
       // Use a hash of the QR as the dedup key so reference length stays bounded
       const cnetHash = crypto.createHash('sha256').update(qrCode).digest('hex').slice(0, 32)
       const recentCnet = await prisma.transaction.findFirst({
@@ -94,6 +99,15 @@ export async function POST(req: NextRequest) {
 
     // --- Member QR: staff scans customer's QR ---
     if (parsed?.type === 'member' && parsed?.userId) {
+      const scannerRole = (session!.user as any).role
+      if (!['EMPLOYEE', 'MANAGER', 'ADMIN', 'SUPER_ADMIN'].includes(scannerRole)) {
+        return NextResponse.json({ error: 'Only staff members can scan member QR codes' }, { status: 403 })
+      }
+      if (QR_SCAN_POINTS <= 0) {
+        return NextResponse.json({
+          error: 'Member QR scan points are currently disabled. Use receipt QR or receipt photo upload.',
+        }, { status: 400 })
+      }
       const targetId = parsed.userId
       if (targetId === userId)
         return NextResponse.json({ error: 'You cannot scan your own QR code' }, { status: 400 })
@@ -160,10 +174,11 @@ export async function POST(req: NextRequest) {
         const itemNames = items.map((i: any) => i.name)
         const menuProducts = await prisma.product.findMany({
           where: { name: { in: itemNames }, isAvailable: true },
-          select: { name: true, rewardPoints: true },
-
+          select: { name: true, bonusPoints: true, rewardPoints: true },
         })
-        const bonusMap = Object.fromEntries(menuProducts.map(p => [p.name, p.rewardPoints]))
+        const bonusMap = Object.fromEntries(
+          menuProducts.map(p => [p.name, Math.max(p.bonusPoints || 0, p.rewardPoints || 0)])
+        )
         for (const item of items) {
           bonusPoints += (bonusMap[item.name] || 0) * (item.qty || 1)
         }

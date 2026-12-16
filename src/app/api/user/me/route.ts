@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth'
 import { z } from 'zod'
-import { LANGUAGES } from '@/lib/constants'
+import sharp from 'sharp'
+
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp'])
 
 const patchSchema = z.object({
   name: z.string().min(2).max(60).optional(),
@@ -47,8 +50,19 @@ export async function PATCH(req: NextRequest) {
       body = patchSchema.parse(raw)
       const file = formData.get('avatar')
       if (file && typeof file !== 'string') {
-        const bytes = await file.arrayBuffer()
-        avatarBase64 = `data:${(file as File).type || 'image/jpeg'};base64,${Buffer.from(bytes).toString('base64')}`
+        const uploaded = file as File
+        if (!ALLOWED_MIME_TYPES.has(uploaded.type)) {
+          return NextResponse.json({ error: 'Avatar must be JPEG, PNG, or WebP' }, { status: 400 })
+        }
+        const bytes = await uploaded.arrayBuffer()
+        if (bytes.byteLength > MAX_AVATAR_BYTES) {
+          return NextResponse.json({ error: 'Avatar image must be 2 MB or smaller' }, { status: 400 })
+        }
+        const compressed = await sharp(Buffer.from(bytes))
+          .resize(256, 256, { fit: 'cover' })
+          .jpeg({ quality: 75, mozjpeg: true })
+          .toBuffer()
+        avatarBase64 = `data:image/jpeg;base64,${compressed.toString('base64')}`
       }
     } else {
       body = patchSchema.parse(await req.json())

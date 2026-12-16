@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { sendSMS } from '@/lib/sms'
 import { sendPushNotification } from '@/lib/firebase'
+import crypto from 'crypto'
 
 // Runs 1st of every month at 6am UTC
 // vercel.json: { "path": "/api/cron/expire-points", "schedule": "0 6 1 * *" }
@@ -10,8 +11,15 @@ const EXPIRY_MONTHS = 12   // points expire after 12 months of inactivity
 const WARN_DAYS = 30       // warn users 30 days before expiry
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get('authorization')
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  const cronSecret = process.env.CRON_SECRET
+  if (!cronSecret) {
+    return NextResponse.json({ error: 'Server misconfigured' }, { status: 500 })
+  }
+  const authHeader = req.headers.get('authorization') || ''
+  const expected = `Bearer ${cronSecret}`
+  const a = Buffer.from(authHeader)
+  const b = Buffer.from(expected)
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

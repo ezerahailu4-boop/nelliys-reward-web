@@ -205,7 +205,7 @@ function Dashboard() {
       if (!res.ok) return toast.error(data.error)
       toast.success(data.message)
       setShowReviewClaim(false)
-      setUserData((u: any) => u ? { ...u, points: u.points + 50 } : u)
+      setUserData((u: any) => u ? { ...u, points: (u.points || 0) + (data.points ?? REVIEW_BONUS) } : u)
     } catch {
       toast.error('Something went wrong')
     } finally {
@@ -219,7 +219,7 @@ function Dashboard() {
   const points = userData2?.points ?? 0
   const animatedPoints = useAnimatedCounter(points)
   const tier = (userData2?.tier || 'BRONZE') as string
-  const nextTier = TIER_NEXT[tier] ?? 500
+  const nextTier = TIER_NEXT[tier] ?? 5000
   const minTier = TIER_MIN[tier] ?? 0
   const progress = tier === 'VIP' ? 100 : Math.min(100, ((points - minTier) / (nextTier - minTier)) * 100)
   const pointsToNext = tier === 'VIP' ? 0 : nextTier - points
@@ -266,6 +266,7 @@ function Dashboard() {
                   onClick={() => {
                     setUserLang(l)
                     localStorage.setItem('nelliy_lang', l)
+                    localStorage.setItem('nelliy-lang', l)
                     fetch('/api/user/me', {
                       method: 'PATCH',
                       headers: { 'Content-Type': 'application/json' },

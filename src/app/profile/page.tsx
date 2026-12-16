@@ -125,8 +125,12 @@ export default function ProfilePage() {
           <div className="absolute -top-8 -right-8 w-40 h-40 bg-white/5 rounded-full" />
           <div className="absolute -bottom-6 -left-6 w-32 h-32 bg-white/5 rounded-full" />
           <div className="relative flex items-center gap-4">
-            <div className="w-20 h-20 bg-white/20 rounded-2xl flex items-center justify-center text-3xl font-bold shadow-lg backdrop-blur-sm flex-shrink-0">
-              {user?.name?.[0]?.toUpperCase()}
+            <div className="w-20 h-20 bg-white/20 rounded-2xl flex items-center justify-center text-3xl font-bold shadow-lg backdrop-blur-sm flex-shrink-0 overflow-hidden">
+              {user?.avatar ? (
+                <img src={user.avatar} alt={user.name || 'Profile'} className="w-full h-full object-cover" />
+              ) : (
+                user?.name?.[0]?.toUpperCase()
+              )}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-white/70 text-sm">Member</p>

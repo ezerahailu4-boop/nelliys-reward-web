@@ -1,13 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAdminToken } from '@/lib/adminAuth'
+import { reviewReceipt } from '@/lib/receiptReview'
+import { z } from 'zod'
+
+const patchSchema = z.object({
+  receiptId: z.string().cuid(),
+  action: z.enum(['approve', 'reject']),
+  reason: z.string().max(500).optional(),
+})
 
 export async function GET(req: NextRequest) {
   const { error } = requireAdminToken(req)
   if (error) return error
 
   const { searchParams } = new URL(req.url)
-  const minScore = parseFloat(searchParams.get('minScore') || '0.3')
+  const rawMin = parseFloat(searchParams.get('minScore') || '0.3')
+  const minScore = Number.isFinite(rawMin) ? rawMin : 0.3
 
   const receipts = await prisma.receipt.findMany({
     where: {
@@ -41,24 +50,15 @@ export async function PATCH(req: NextRequest) {
   const { error } = requireAdminToken(req)
   if (error) return error
 
-  const { receiptId, action } = await req.json()
-  if (!receiptId || !['approve', 'reject'].includes(action)) {
-    return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+  try {
+    const { receiptId, action, reason } = patchSchema.parse(await req.json())
+    const result = await reviewReceipt({ receiptId, action, reason })
+    if ('error' in result) {
+      return NextResponse.json({ error: result.error }, { status: result.status })
+    }
+    return NextResponse.json({ receipt: result.receipt })
+  } catch (err: any) {
+    if (err.name === 'ZodError') return NextResponse.json({ error: err.errors[0]?.message || 'Invalid request' }, { status: 400 })
+    return NextResponse.json({ error: 'Failed to review receipt' }, { status: 500 })
   }
-
-  const newStatus = action === 'approve' ? 'APPROVED' : 'REJECTED'
-
-  const receipt = await prisma.receipt.update({
-    where: { id: receiptId },
-    data: { status: newStatus, reviewedAt: new Date() },
-  })
-
-  if (action === 'reject' && receipt.pointsEarned > 0) {
-    await prisma.user.update({
-      where: { id: receipt.userId },
-      data: { points: { decrement: receipt.pointsEarned } },
-    })
-  }
-
-  return NextResponse.json({ receipt })
 }

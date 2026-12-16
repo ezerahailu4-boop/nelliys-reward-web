@@ -73,7 +73,7 @@ export default function HistoryPage() {
 
   // Sync language from localStorage or user data
   useEffect(() => {
-    const saved = localStorage.getItem('nelliy_lang') as LangCode
+    const saved = (localStorage.getItem('nelliy_lang') || localStorage.getItem('nelliy-lang')) as LangCode
     if (saved && ['en', 'am', 'or'].includes(saved)) {
       setLang(saved)
     }

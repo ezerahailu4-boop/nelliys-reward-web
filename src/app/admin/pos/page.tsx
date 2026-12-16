@@ -7,6 +7,7 @@ import { Plus, Minus, Trash2, QrCode, Printer, RotateCcw, Search, ChevronLeft, L
 import { toast } from 'sonner'
 import QRCode from 'qrcode'
 import { adminFetch, getAdminToken } from '@/lib/adminFetch'
+import { POINTS_PER_ETB } from '@/lib/constants'
 
 interface Product {
   id: string
@@ -90,7 +91,7 @@ export default function POSPage() {
 
   const total = cart.reduce((sum, i) => sum + i.product.price * i.qty, 0)
   const totalBonusPoints = cart.reduce((sum, i) => sum + i.product.bonusPoints * i.qty, 0)
-  const estimatedBasePoints = Math.floor(total / 10)
+  const estimatedBasePoints = Math.floor(total / POINTS_PER_ETB)
 
   const generateQR = async () => {
     if (!cart.length) return toast.error('Add items to the cart first')

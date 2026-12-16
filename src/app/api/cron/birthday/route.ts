@@ -4,13 +4,21 @@ import { sendSMS, smsTemplates } from '@/lib/sms'
 import { sendBirthdayEmail } from '@/lib/email'
 import { sendPushNotification } from '@/lib/firebase'
 import { BIRTHDAY_BONUS } from '@/lib/constants'
+import crypto from 'crypto'
 
 // Vercel Cron: runs daily at 5am UTC (8am Addis Ababa)
 // vercel.json: { "crons": [{ "path": "/api/cron/birthday", "schedule": "0 5 * * *" }] }
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get('authorization')
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  const cronSecret = process.env.CRON_SECRET
+  if (!cronSecret) {
+    return NextResponse.json({ error: 'Server misconfigured' }, { status: 500 })
+  }
+  const authHeader = req.headers.get('authorization') || ''
+  const expected = `Bearer ${cronSecret}`
+  const a = Buffer.from(authHeader)
+  const b = Buffer.from(expected)
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

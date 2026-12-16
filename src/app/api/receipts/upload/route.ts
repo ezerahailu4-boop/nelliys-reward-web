@@ -6,6 +6,7 @@ import { rateLimit } from '@/lib/rateLimit'
 import crypto from 'crypto'
 import sharp from 'sharp'
 import { saveReceiptImage } from '@/lib/receiptStorage'
+import { notifyTierUpgrade } from '@/lib/notifications'
 
 export const maxDuration = 60
 
@@ -479,9 +480,7 @@ export async function POST(req: NextRequest) {
       const newTier = calcTier(updatedUser.points)
       if (newTier !== updatedUser.tier) {
         await prisma.user.update({ where: { id: userId }, data: { tier: newTier as any } })
-        await prisma.notification.create({
-          data: { userId, type: 'tier', title: '🎉 Tier Upgrade!', message: `You've reached ${newTier} tier!` },
-        })
+        notifyTierUpgrade(userId).catch((e) => console.error('[notify] tier upgrade failed:', e))
       }
     }
 

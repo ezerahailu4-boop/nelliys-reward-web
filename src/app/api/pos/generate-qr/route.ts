@@ -3,8 +3,14 @@ import crypto from 'crypto'
 import { z } from 'zod'
 import { rateLimit } from '@/lib/rateLimit'
 
-const QR_SECRET = process.env.RECEIPT_QR_SECRET || 'dev-only-secret-do-not-use-in-prod'
-const POS_PIN = process.env.POS_PIN || '1234'
+const ENV_QR_SECRET = process.env.RECEIPT_QR_SECRET
+const ENV_POS_PIN = process.env.POS_PIN
+if (process.env.NODE_ENV === 'production') {
+  if (!ENV_QR_SECRET) throw new Error('RECEIPT_QR_SECRET env var is required in production')
+  if (!ENV_POS_PIN) throw new Error('POS_PIN env var is required in production')
+}
+const QR_SECRET = ENV_QR_SECRET || 'dev-only-secret-do-not-use-in-prod'
+const POS_PIN = ENV_POS_PIN || '1234'
 
 const schema = z.object({
   pin: z.string().min(1),

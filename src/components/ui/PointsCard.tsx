@@ -37,7 +37,7 @@ interface Props {
 
 export function PointsCard({ name, points, tier, createdAt, onPerksClick }: Props) {
   const animatedPoints = useAnimatedCounter(points)
-  const nextTier = TIER_NEXT[tier] ?? 500
+  const nextTier = TIER_NEXT[tier] ?? 5000
   const minTier = TIER_MIN[tier] ?? 0
   const progress = tier === 'VIP' ? 100 : Math.min(100, ((points - minTier) / (nextTier - minTier)) * 100)
   const pointsToNext = tier === 'VIP' ? 0 : nextTier - points

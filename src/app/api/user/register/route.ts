@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
-import { generateReferralCode } from '@/lib/auth'
+import { generateReferralCode, calcTier } from '@/lib/auth'
 import { sendSMS, smsTemplates } from '@/lib/sms'
 import { sendWelcomeEmail } from '@/lib/email'
 import { rateLimit } from '@/lib/rateLimit'
@@ -18,7 +18,6 @@ const schema = z.object({
   password: z.string().min(8).max(72),
   referralCode: z.string().optional(),
   firebaseToken: z.string().optional(),
-  isVerified: z.boolean().optional(),
 })
 
 export async function POST(req: NextRequest) {
@@ -46,22 +45,29 @@ export async function POST(req: NextRequest) {
       if (referrer) referredById = referrer.id
     }
 
-    let isPhoneVerified = Boolean(data.isVerified)
+    let isPhoneVerified = false
     if (data.firebaseToken) {
       const decoded = await verifyFirebaseToken(data.firebaseToken)
-      if (decoded?.phone_number) {
+      if (decoded?.phone_number && toE164(decoded.phone_number) === data.phone) {
         isPhoneVerified = true
       }
     }
 
     const hashed = await bcrypt.hash(data.password, 10)
+    let referralCode = generateReferralCode()
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const taken = await prisma.user.findUnique({ where: { referralCode }, select: { id: true } })
+      if (!taken) break
+      referralCode = generateReferralCode()
+    }
+
     const user = await prisma.user.create({
       data: {
         name: data.name,
         email: data.email || null,
         phone: data.phone,
         password: hashed,
-        referralCode: generateReferralCode(),
+        referralCode,
         referredBy: referredById,
         points: WELCOME_BONUS,
         isVerified: isPhoneVerified,
@@ -77,8 +83,12 @@ export async function POST(req: NextRequest) {
     })
 
     if (referredById) {
-      await prisma.$transaction([
-        prisma.user.update({ where: { id: referredById }, data: { points: { increment: REFERRAL_BONUS } } }),
+      const [updatedReferrer] = await prisma.$transaction([
+        prisma.user.update({
+          where: { id: referredById },
+          data: { points: { increment: REFERRAL_BONUS } },
+          select: { points: true, tier: true },
+        }),
         prisma.transaction.create({
           data: { userId: referredById, type: 'bonus', amount: REFERRAL_BONUS, description: `Referral bonus — invited ${user.name}` },
         }),
@@ -86,6 +96,10 @@ export async function POST(req: NextRequest) {
           data: { userId: referredById, type: 'referral', title: '🎉 Referral Bonus!', message: `${user.name} joined using your code! You earned ${REFERRAL_BONUS} bonus points.` },
         }),
       ])
+      const newReferrerTier = calcTier(updatedReferrer.points)
+      if (newReferrerTier !== updatedReferrer.tier) {
+        await prisma.user.update({ where: { id: referredById }, data: { tier: newReferrerTier as any } }).catch(() => {})
+      }
       notifyReferral(referredById, user.name).catch(() => {})
     }
 

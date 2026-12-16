@@ -48,7 +48,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (status !== 'authenticated') return
     // Apply saved lang immediately while API loads
-    const savedLang = localStorage.getItem('nelliy-lang')
+    const savedLang = localStorage.getItem('nelliy_lang') || localStorage.getItem('nelliy-lang')
     if (savedLang) setForm(f => ({ ...f, language: savedLang }))
     fetch('/api/user/me')
       .then(r => r.ok ? r.json() : null)
@@ -73,6 +73,7 @@ export default function SettingsPage() {
         body: JSON.stringify(form),
       })
       if (!res.ok) throw new Error()
+      localStorage.setItem('nelliy_lang', form.language)
       localStorage.setItem('nelliy-lang', form.language)
       toast.success('Profile updated!')
     } catch {
@@ -238,7 +239,7 @@ export default function SettingsPage() {
               <h2 className="font-bold text-amber-900 dark:text-amber-100 mb-4 flex items-center gap-2">
                 <Globe className="w-5 h-5 text-amber-500" /> Language
               </h2>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {LANGUAGES.map(l => (
                   <button
                     key={l.code}

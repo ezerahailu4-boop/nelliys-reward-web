@@ -54,11 +54,13 @@ export default function AdminDashboard() {
     Promise.all([
       adminFetch('/api/admin/stats').then(r => r.json()),
       adminFetch('/api/admin/receipts?status=PENDING').then(r => r.json()),
-    ]).then(([s, r]) => {
+      adminFetch('/api/admin/receipts?status=FLAGGED').then(r => r.json()),
+    ]).then(([s, pendingRes, flaggedRes]) => {
       setStats(s.stats)
       setRecentOrders(s.recentOrders || [])
       setTopBranches(s.topBranches || [])
-      setPendingReceipts(r.receipts || [])
+      const combined = [...(flaggedRes.receipts || []), ...(pendingRes.receipts || [])]
+      setPendingReceipts(combined)
       setLastUpdated(new Date())
     }).finally(() => setLoading(false))
   }
@@ -123,7 +125,7 @@ export default function AdminDashboard() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <Input placeholder="Search..." className="w-56 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500 pl-9 h-9" />
             </div>
-            <Button variant="ghost" size="icon" className="text-slate-400 relative">
+            <Button variant="ghost" size="icon" onClick={() => setActiveSection('receipts')} className="text-slate-400 hover:text-white relative" title="Review pending receipts">
               <Bell className="w-5 h-5" />
               {(stats?.pendingReceipts || 0) > 0 && <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full" />}
             </Button>
@@ -152,11 +154,9 @@ export default function AdminDashboard() {
       )}
 
       <div className="flex">
-        {/* Sidebar — drawer on mobile, fixed on desktop */}
-        <motion.aside
-          animate={{ x: sidebarOpen ? 0 : -260 }}
-          transition={{ duration: 0.2 }}
-          className="fixed lg:relative z-30 lg:z-auto bg-slate-900 lg:bg-slate-900/50 border-r border-slate-800 overflow-y-auto flex-shrink-0 min-h-[calc(100vh-57px)] w-60"
+        {/* Sidebar — drawer on mobile, collapsible on desktop */}
+        <aside
+          className={`fixed lg:relative z-30 lg:z-auto bg-slate-900 lg:bg-slate-900/50 border-r border-slate-800 overflow-y-auto flex-shrink-0 min-h-[calc(100vh-57px)] transition-all duration-200 ${sidebarOpen ? 'w-60 translate-x-0' : 'w-0 -translate-x-full lg:translate-x-0 overflow-hidden border-r-0'}`}
           style={{ top: 57 }}
         >
           <nav className="p-3 space-y-0.5 w-60">
@@ -179,7 +179,7 @@ export default function AdminDashboard() {
               <span className="w-2 h-2 bg-green-400 rounded-full flex-shrink-0" />
             </div>
           </div>
-        </motion.aside>
+        </aside>
 
         {/* Main */}
         <main className="flex-1 p-4 lg:p-5 overflow-auto min-w-0 lg:ml-0">
@@ -238,7 +238,9 @@ export default function AdminDashboard() {
                 <div className="lg:col-span-2 bg-slate-800/60 rounded-2xl border border-slate-700/50 overflow-hidden">
                   <div className="p-5 border-b border-slate-700/50 flex items-center justify-between">
                     <h2 className="font-bold text-white">Recent Orders</h2>
-                    <Button variant="ghost" size="sm" className="text-amber-400 hover:text-amber-300 text-xs">View All</Button>
+                    <Link href="/admin/orders">
+                      <Button variant="ghost" size="sm" className="text-amber-400 hover:text-amber-300 text-xs">View All</Button>
+                    </Link>
                   </div>
                   {recentOrders.length === 0 ? (
                     <div className="p-8 text-center text-slate-500">No orders yet</div>
@@ -290,9 +292,9 @@ export default function AdminDashboard() {
                               <Building2 className="w-5 h-5 text-white" />
                             </div>
                             <div>
-                              <p className="text-white font-bold">Gazebo Branch</p>
-                              <p className="text-slate-400 text-xs">Gazebo, Addis Ababa</p>
-                              <p className="text-green-400 text-xs flex items-center gap-1 mt-0.5"><span className="w-1.5 h-1.5 bg-green-400 rounded-full inline-block" /> Active</p>
+                              <p className="text-white font-bold">{branch.name || 'Main Branch'}</p>
+                              <p className="text-slate-400 text-xs">{branch.address || 'Addis Ababa'}</p>
+                              <p className="text-green-400 text-xs flex items-center gap-1 mt-0.5"><span className="w-1.5 h-1.5 bg-green-400 rounded-full inline-block" /> {branch.isActive ? 'Active' : 'Inactive'}</p>
                             </div>
                           </div>
                           <div className="grid grid-cols-2 gap-3">
@@ -328,7 +330,7 @@ export default function AdminDashboard() {
               {/* Quick Actions */}
               <div className="mt-5 grid grid-cols-2 md:grid-cols-4 gap-3">
                 {[
-                  { icon: Gift, label: 'Create Reward', color: 'from-amber-500 to-orange-500', href: '#' },
+                  { icon: Gift, label: 'Create Reward', color: 'from-amber-500 to-orange-500', href: '/admin/rewards' },
                   { icon: Bell, label: 'Send Notification', color: 'from-blue-500 to-cyan-500', href: '/admin/notify' },
                   { icon: BarChart3, label: 'View Analytics', color: 'from-purple-500 to-pink-500', href: '/admin/analytics' },
                   { icon: Shield, label: 'Fraud Report', color: 'from-red-500 to-orange-500', href: '/admin/fraud' },
