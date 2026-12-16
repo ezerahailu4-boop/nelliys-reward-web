@@ -8,7 +8,7 @@ import { useTheme } from 'next-themes'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Menu, X, Sun, Moon, ChevronDown,
-  Trophy, Clock, Gift, User, LayoutDashboard, Home,
+  Trophy, Clock, Gift, User, LayoutDashboard, Home, MapPin,
   Sparkles
 } from 'lucide-react'
 import '../styles/knifeNavbar.css'
@@ -27,11 +27,9 @@ interface KnifeNavbarProps {
 }
 
 const DEFAULT_LANGS: KnifeLangOption[] = [
-  { code: 'en', label: 'English',     flag: '🇬🇧' },
-  { code: 'am', label: 'አማርኛ',       flag: '🇪🇹' },
-  { code: 'or', label: 'Afaan Oromo', flag: '🇪🇹' },
-  { code: 'ar', label: 'العربية',     flag: '🇸🇦', rtl: true },
-  { code: 'fr', label: 'Français',    flag: '🇫🇷' },
+  { code: 'en', label: 'English', flag: 'EN' },
+  { code: 'am', label: 'አማርኛ', flag: 'አማ' },
+  { code: 'or', label: 'Afaan Oromo', flag: 'OR' },
 ]
 
 const NAV_LINKS = [
@@ -51,6 +49,13 @@ export default function KnifeNavbar({
   const [scrolled,   setScrolled]   = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [langOpen,   setLangOpen]   = useState(false)
+  const navLinks = pathname === '/'
+    ? [
+        { href: '#how-it-works', label: labels?.howItWorks ?? 'How it works', Icon: Clock },
+        { href: '#tiers', label: labels?.tiers ?? 'Membership tiers', Icon: Gift },
+        { href: '#contact', label: labels?.contact ?? 'Contact', Icon: MapPin },
+      ]
+    : NAV_LINKS
 
   useEffect(() => {
     const fn = () => setScrolled(window.scrollY > 24)
@@ -116,7 +121,7 @@ export default function KnifeNavbar({
           </Link>
 
           <nav className="knav__links" aria-label="Primary">
-            {NAV_LINKS.map(({ href, label, Icon }) => {
+            {navLinks.map(({ href, label, Icon }) => {
               const active = pathname === href
               return (
                 <Link key={href} href={href}
@@ -131,7 +136,7 @@ export default function KnifeNavbar({
           </nav>
 
           <div className="knav__actions">
-            <button type="button" className="knav__icon-btn" aria-label="Toggle theme"
+            <button type="button" className="knav__icon-btn" aria-label="Toggle theme" aria-pressed={resolvedTheme === 'dark'}
               onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
               <Sun className="knav__sun" size={16} />
               <Moon className="knav__moon" size={16} />
@@ -179,9 +184,9 @@ export default function KnifeNavbar({
       </header>
 
       {/* ══ MOBILE BOTTOM NAV ══ */}
-      <nav className="knav__mobile-bottom" aria-label="Mobile navigation">
+      {pathname !== '/' && <nav className="knav__mobile-bottom" aria-label="Mobile navigation">
         <div className="knav__mobile-bottom-glow" aria-hidden="true" />
-        {NAV_LINKS.map(({ href, label, Icon }) => {
+        {navLinks.map(({ href, label, Icon }) => {
           const active = pathname === href
           return (
             <Link key={href} href={href}
@@ -195,7 +200,7 @@ export default function KnifeNavbar({
             </Link>
           )
         })}
-      </nav>
+      </nav>}
 
       {/* ══ MOBILE TOP PANEL (hamburger menu) ══ */}
       <AnimatePresence>
@@ -221,7 +226,7 @@ export default function KnifeNavbar({
                     <div className="knav__mob-panel-sub">Rewards Program</div>
                   </div>
                 </div>
-                <button type="button" className="knav__mob-close" onClick={() => setMobileOpen(false)}>
+                <button type="button" className="knav__mob-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}>
                   <X size={18} />
                 </button>
               </div>
@@ -238,7 +243,7 @@ export default function KnifeNavbar({
 
               {/* Nav links */}
               <div className="knav__mob-links">
-                {NAV_LINKS.map(({ href, label, Icon }, i) => {
+                {navLinks.map(({ href, label, Icon }, i) => {
                   const active = pathname === href
                   return (
                     <motion.div key={href}
@@ -268,7 +273,7 @@ export default function KnifeNavbar({
                     </button>
                   ))}
                 </div>
-                <button type="button" className="knav__mob-theme-btn"
+              <button type="button" className="knav__mob-theme-btn" aria-pressed={resolvedTheme === 'dark'}
                   onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
                   {resolvedTheme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
                   <span>{resolvedTheme === 'dark' ? 'Light' : 'Dark'} Mode</span>

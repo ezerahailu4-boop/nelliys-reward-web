@@ -136,14 +136,14 @@ export default function RegisterPage() {
           </div>
           <h2 className="font-display text-4xl font-bold mb-4">Join & Start Earning</h2>
           <p className="text-white/80 max-w-sm text-lg leading-relaxed mb-8">
-            Get 100 bonus points just for signing up. Start earning free coffee today.
+            Get 100 welcome points when you sign up and start collecting toward rewards.
           </p>
           <div className="space-y-3 text-left">
             {[
               '100 welcome points on signup',
               'Fast & secure registration',
               'Birthday reward every year',
-              'Earn 1 point per 10 ETB spent',
+              'Earn 1 point per 30 ETB spent',
               'Refer friends for 200 bonus points',
             ].map((b) => (
               <div
@@ -185,7 +185,7 @@ export default function RegisterPage() {
               Create account
             </h1>
             <p className="text-amber-700/70 mb-6 text-sm">
-              Join thousands earning rewards on every coffee
+              Create your free account and start earning points on purchases
             </p>
 
             <form onSubmit={handleRegister} className="space-y-3.5">

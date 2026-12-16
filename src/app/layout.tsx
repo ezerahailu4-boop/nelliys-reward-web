@@ -8,10 +8,10 @@ import KnifeNavbarWithLang from '@/components/KnifeNavbarWithLang'
 
 export const metadata: Metadata = {
   title: {
-    default: "Nelliy's Rewards — Ethiopia's Premier Coffee Loyalty Platform",
+    default: "Nelliy's Rewards | Coffee loyalty in Addis Ababa",
     template: "%s | Nelliy's Rewards",
   },
-  description: "Scan QR codes, earn points, and redeem free coffee at Nelliy's Coffee in Addis Ababa. Join 2000+ members earning rewards on every sip.",
+  description: "Upload your Nelliy's Coffee receipt, earn loyalty points, and redeem rewards in Addis Ababa.",
   keywords: 'coffee, rewards, loyalty, Ethiopia, Addis Ababa, QR code, points, Nelliy, Gazebo, free coffee, loyalty program',
   authors: [{ name: "Nelliy's Coffee" }],
   creator: 'Ezera Hailu',
@@ -36,8 +36,8 @@ export const metadata: Metadata = {
   },
   formatDetection: { telephone: false },
   openGraph: {
-    title: "Nelliy's Rewards — Ethiopia's Premier Coffee Loyalty",
-    description: "Earn points on every coffee. Redeem for free drinks. Join 2000+ members.",
+    title: "Nelliy's Rewards | Coffee loyalty in Addis Ababa",
+    description: "Upload receipts to earn points and redeem coffee rewards at Nelliy's Coffee in Addis Ababa.",
     type: 'website',
     url: 'https://nelliyrewards.com',
     siteName: "Nelliy's Rewards",
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: "Nelliy's Rewards",
-    description: 'Earn points on every coffee. Redeem for free drinks.',
+    description: 'Upload receipts, earn points, and redeem coffee rewards.',
     images: ['/Nelliys Logo Coffee-01.png'],
   },
   robots: { index: true, follow: true },

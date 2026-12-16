@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Scan, Gift, Crown, ArrowRight, CheckCircle, Star, Coffee } from 'lucide-react'
+import { Camera, Gift, Crown, ArrowRight, CheckCircle, Star, Coffee } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { TIER_EMOJI } from '@/lib/constants'
 
@@ -13,18 +13,18 @@ const STEPS = [
     emoji: '☕',
     title: "Welcome to Nelliy's Rewards!",
     subtitle: "Ethiopia's premier coffee loyalty platform",
-    description: "You've joined thousands of coffee lovers earning free drinks and exclusive rewards on every visit.",
+    description: "Upload receipts after your visits to earn points and redeem available rewards.",
     color: 'from-amber-500 to-orange-500',
     points: "100 welcome points added to your account!",
   },
   {
-    icon: Scan,
-    emoji: '📱',
+    icon: Camera,
+    emoji: '📷',
     title: 'Earn Points Every Visit',
-    subtitle: 'Multiple ways to earn',
-    description: 'Scan the QR code at any Nelliy\'s branch, upload your receipt, or show your member QR to staff.',
+    subtitle: 'Upload a purchase receipt',
+    description: 'Upload a clear photo of your receipt after a visit. Points are added after the receipt is approved.',
     color: 'from-blue-500 to-cyan-500',
-    points: "1 point for every 10 ETB spent",
+    points: "1 point for every 30 ETB spent",
   },
   {
     icon: Crown,
@@ -40,17 +40,17 @@ const STEPS = [
     emoji: '🎁',
     title: 'Redeem Free Rewards',
     subtitle: 'Your points, your choice',
-    description: 'Use your points for free espresso, cappuccino, pastries, discounts, and much more.',
+    description: 'Redeem points for items in the rewards catalog, including espresso from 1,000 points.',
     color: 'from-green-500 to-emerald-500',
-    points: "Start redeeming from just 100 points",
+    points: "Rewards start at 1,000 points",
   },
 ]
 
 const TIER_LIST = [
-  { tier: 'BRONZE', pts: '0–500', perks: '1× points' },
-  { tier: 'SILVER', pts: '501–2000', perks: '1.25× points' },
-  { tier: 'GOLD', pts: '2001–5000', perks: '1.5× points' },
-  { tier: 'VIP', pts: '5000+', perks: '2× points' },
+  { tier: 'BRONZE', pts: '0–5,000', perks: '1× points' },
+  { tier: 'SILVER', pts: '5,001–20,000', perks: '1.25× points' },
+  { tier: 'GOLD', pts: '20,001–49,999', perks: '1.5× points' },
+  { tier: 'VIP', pts: '50,000+', perks: '2× points' },
 ]
 
 export default function OnboardingPage() {

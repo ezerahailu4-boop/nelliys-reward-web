@@ -107,8 +107,8 @@ const welcomeHtml = (name: string, points: number) => base(`
   </table>
   <p style="margin:0 0 12px;color:#78350f;font-size:14px;font-weight:700;">How to earn & redeem:</p>
   <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
-    <tr><td style="padding:8px 0;border-bottom:1px solid #fef3c7;color:#44403c;font-size:14px;">☕ <strong>1 point</strong> for every 10 ETB spent</td></tr>
-    <tr><td style="padding:8px 0;border-bottom:1px solid #fef3c7;color:#44403c;font-size:14px;">📱 <strong>Scan receipt QR</strong> in the app instantly</td></tr>
+    <tr><td style="padding:8px 0;border-bottom:1px solid #fef3c7;color:#44403c;font-size:14px;">☕ <strong>1 point</strong> for every 30 ETB spent</td></tr>
+    <tr><td style="padding:8px 0;border-bottom:1px solid #fef3c7;color:#44403c;font-size:14px;">📱 <strong>Upload a receipt photo</strong> for review</td></tr>
     <tr><td style="padding:8px 0;color:#44403c;font-size:14px;">🎉 <strong>Redeem points</strong> for free drinks & pastries</td></tr>
   </table>
   <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">

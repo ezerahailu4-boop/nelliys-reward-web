@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import KnifeNavbar from './KnifeNavbar'
 import { LANGUAGES, type LangCode } from '@/lib/constants'
 
 const STORAGE_KEY = 'nelliy-lang'
 
 export default function KnifeNavbarWithLang() {
+  const pathname = usePathname()
   const [lang, setLangState] = useState<LangCode>('en')
 
   useEffect(() => {
@@ -18,6 +20,8 @@ export default function KnifeNavbarWithLang() {
     setLangState(code as LangCode)
     localStorage.setItem(STORAGE_KEY, code)
   }
+
+  if (pathname === '/') return null
 
   return (
     <KnifeNavbar

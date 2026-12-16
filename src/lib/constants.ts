@@ -72,9 +72,9 @@ export const OTP_LENGTH = 6
 
 // ── Supported languages ──────────────────────────────────────────────────────
 export const LANGUAGES = [
-  { code: 'en', label: 'English', flag: '🇬🇧' },
-  { code: 'am', label: 'አማርኛ', flag: '🇪🇹' },
-  { code: 'or', label: 'Afaan Oromo', flag: '🇪🇹' },
+  { code: 'en', label: 'English', flag: 'EN' },
+  { code: 'am', label: 'አማርኛ', flag: 'አማ' },
+  { code: 'or', label: 'Afaan Oromo', flag: 'OR' },
 ] as const
 
 export type LangCode = typeof LANGUAGES[number]['code']

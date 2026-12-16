@@ -398,7 +398,7 @@ function Dashboard() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-bold text-white text-sm">Rate us on Google</p>
-              <p className="text-white/80 text-xs">Leave a review & earn 50 bonus points!</p>
+              <p className="text-white/80 text-xs">Leave an honest review & earn 100 bonus points!</p>
             </div>
             <div className="flex gap-2 flex-shrink-0">
               <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer"
@@ -734,7 +734,7 @@ function Dashboard() {
                   Cancel
                 </Button>
                 <Button onClick={claimReviewPoints} disabled={claimingReview} className="flex-1 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold">
-                  {claimingReview ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Claim 50 Points'}
+                  {claimingReview ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Claim 100 Points'}
                 </Button>
               </div>
             </motion.div>

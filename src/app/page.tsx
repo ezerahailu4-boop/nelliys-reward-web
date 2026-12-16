@@ -1,12 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useTheme } from 'next-themes'
 import Link from 'next/link'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { 
   Coffee, 
-  Scan, 
   Gift, 
   Star, 
   MapPin, 
@@ -14,8 +12,7 @@ import {
   Mail,
   ArrowRight,
   ChevronDown,
-  Menu,
-  X,
+  Camera,
   Users,
   TrendingUp,
   Award,
@@ -25,9 +22,6 @@ import {
   Zap,
   Crown,
   Wallet,
-  QrCode,
-  Camera,
-  Bell,
   Globe,
   Smartphone,
   ExternalLink,
@@ -35,34 +29,21 @@ import {
   Medal,
   Gem,
   Flame,
-  Moon,
-  Sun
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import KnifeNavbar from '@/components/KnifeNavbar'
-import { 
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { LANGUAGES } from '@/lib/constants'
 
-const LANG_OPTIONS = [
-  { code: 'en', label: 'English', flag: '🇬🇧' },
-  { code: 'am', label: 'አማርኛ', flag: '🇪🇹' },
-  { code: 'or', label: 'Afaan Oromo', flag: '🇪🇹' },
-  { code: 'ar', label: 'العربية', flag: '🇸🇦', rtl: true },
-  { code: 'fr', label: 'Français', flag: '🇫🇷' },
-]
+const LANG_OPTIONS = [...LANGUAGES]
 
 const translations = {
   en: {
     heroTitle: "Nelliy's Coffee",
-    heroSubtitle: "Addis Ababa's Finest Coffee & Loyalty Rewards",
-    scanEarn: "Scan & Earn Rewards",
-    scanDesc: "Scan QR codes from receipts, cups, or tables to earn points instantly",
+    heroSubtitle: "Upload your receipt after a visit and earn 1 point for every 30 ETB spent.",
+    scanEarn: "Upload a Receipt",
+    scanDesc: "Upload a clear photo of your receipt after your visit. Points are added after approval.",
     uploadReceipt: "Upload Receipt",
     uploadDesc: "Upload your receipt and earn points automatically with AI-powered OCR",
     rewards: "Rewards",
@@ -70,10 +51,10 @@ const translations = {
     orderAhead: "Order Ahead",
     orderAheadDesc: "Order your favorite coffee before you arrive",
     howItWorks: "How It Works",
-    step1Title: "Scan or Upload",
-    step1Desc: "Scan a QR code or upload your receipt",
+    step1Title: "Upload your receipt",
+    step1Desc: "Take a clear photo of your receipt and submit it for review.",
     step2Title: "Earn Points",
-    step2Desc: "Get 1 point for every 10 ETB spent",
+    step2Desc: "Earn 1 point for every 30 ETB spent. Higher tiers earn more.",
     step3Title: "Redeem Rewards",
     step3Desc: "Use points for free drinks & treats",
     tiers: "Membership Tiers",
@@ -82,12 +63,12 @@ const translations = {
     gold: "Gold",
     vip: "VIP",
     features: "Why Choose Nelliy's?",
-    feature1: "Earn points on every purchase",
-    feature2: "Exclusive member-only promotions",
-    feature3: "Free birthday drinks",
-    feature4: "Referral bonuses",
-    feature5: "Order ahead & skip the line",
-    feature6: "Track rewards on your phone",
+    feature1: "1 point per 30 ETB spent",
+    feature2: "Earn up to 2x points as your tier grows",
+    feature3: "150 birthday bonus points",
+    feature4: "200 points for each eligible referral",
+    feature5: "Upload receipts to collect points",
+    feature6: "Redeem rewards starting at 1,000 points",
     download: "Download App",
     branches: "Our Location",
     contact: "Contact Us",
@@ -95,9 +76,9 @@ const translations = {
   },
   am: {
     heroTitle: "ነሊይ'ስ ቡና",
-    heroSubtitle: "የአዲስ አበባ ምርጥ ቡና እና ሽልማት ፕሮግራም",
-    scanEarn: "ስካን እና ሽልማት ተቀበል",
-    scanDesc: "ከገበያ ደረሰጎት፣ ኩባያ ወይም ጠረጴዛ ኪዩር ኮድ ስካን ማድረግ ነጥብ ያገኛሉ",
+    heroSubtitle: "\u12f0\u1228\u1230\u130d\u12ce\u1295 \u12ed\u120b\u12a9\u1364 \u1260\u12a5\u12eb\u1295\u12f3\u1295\u12f1 30 \u1265\u122d \u12c8\u1305 1 \u1290\u1325\u1265 \u12eb\u1308\u129b\u1209\u1362",
+    scanEarn: "\u12f0\u1228\u1230\u130d \u12ed\u120b\u12a9",
+    scanDesc: "\u12a8\u1309\u1265\u129d\u1275\u12ce \u1260\u128b\u120b \u1320\u1290\u133d \u12eb\u1208 \u12f0\u1228\u1230\u130d \u134e\u1276 \u12ed\u120b\u12a9\u1362 \u12a8\u1338\u12f0\u1240 \u1260\u128b\u120b \u1290\u1325\u1266\u127d \u12ed\u1328\u121d\u122b\u1209\u1362",
     uploadReceipt: "ደረሰጎት ላይስድ",
     uploadDesc: "ደረሰጎትዎን ላይስድን እና AI-powered OCR በራስ-ሰር ነጥብ ያገኛሉ",
     rewards: "ሽልማቶች",
@@ -105,24 +86,24 @@ const translations = {
     orderAhead: "በፊት ይዘዙ",
     orderAheadDesc: "ከመምጣትዎ በፊት የሚወዷትን ቡና ይዘዙ",
     howItWorks: "እንዴት ይሰራል?",
-    step1Title: "ስካን ወይም ላይስድ",
-    step1Desc: "ኪዩር ኮድ ስካን ወይም ደረሰጎትዎን ላይስድ",
+    step1Title: "\u12f0\u1228\u1230\u130d \u12ed\u120b\u12a9",
+    step1Desc: "\u1320\u1290\u133d \u12eb\u1208 \u12f0\u1228\u1230\u130d \u134e\u1276 \u12a0\u1295\u1235\u1270\u12cd \u1208\u132d\u121d\u1308\u121b \u12eb\u1235\u1308\u1261\u1362",
     step2Title: "ነጥብ ያገኛሉ",
-    step2Desc: "ለሚያገኙት አስር ETB 1 ነጥብ ያገኛሉ",
+    step2Desc: "\u1260\u12a5\u12eb\u1295\u12f3\u1295 30 \u1265\u122d \u12c8\u1305 1 \u1290\u1325\u1265 \u12eb\u1308\u129b\u1209\u1362 \u12a8\u134d\u1270\u129b \u12f0\u1228\u1303\u12ce\u127d \u1270\u1328\u121b\u122a \u1290\u1325\u1265 \u12eb\u1308\u129b\u1209\u1362",
     step3Title: "ሽልማት ተቀበል",
     step3Desc: "ነጻ መጠጦች እና መክሰስ ለመስጠት ነጥብ ይጠቀሙ",
     tiers: "አባልነት ደረጃዎች",
-    bronze: "እርስያ",
-    silver: "ብር",
-    gold: "ወርቅ",
+    bronze: "Bronze",
+    silver: "Silver",
+    gold: "Gold",
     vip: "VIP",
     features: "ነሊይ'ስን ለምን ይምረጡ?",
-    feature1: "በሚገዙት ላይ ነጥብ ያገኛሉ",
-    feature2: "ለአባላት ብቻ የተለዩ ማስተዋወቂያዎች",
-    feature3: "ነጻ የልደት መጠጥ",
-    feature4: "ማስተዋወቂያ ሽልማቶች",
-    feature5: "በፊት ይዘዙ መስመሩን ይትረፉ",
-    feature6: "ሽልማቶችዎን በስልክዎ ይከታተሉ",
+    feature1: "\u1260\u12a5\u12eb\u1295\u12f3\u1295 30 \u1265\u122d \u12c8\u1305 1 \u1290\u1325\u1265",
+    feature2: "\u1260\u12a8\u134d\u1270\u129b \u12f0\u1228\u1303 \u1270\u1328\u121b\u122a \u1290\u1325\u1265 \u12eb\u1308\u129b\u1209",
+    feature3: "150 \u12e8\u120d\u12f0\u1275 \u1240\u1295 \u1266\u1290\u1235 \u1290\u1325\u1266\u127d",
+    feature4: "\u1245\u122d\u1265 \u1260\u121a\u1218\u1208\u12a8\u1275 \u12a5\u12ab\u120d 200 \u1290\u1325\u1266\u127d",
+    feature5: "\u1290\u1325\u1265 \u1208\u121b\u130d\u1298\u1275 \u12f0\u1228\u1230\u130d \u12ed\u120b\u12a9",
+    feature6: "\u1290\u1325\u1265 \u1208\u1218\u1240\u1260\u120d \u12a8 1,000 \u1290\u1325\u1266\u127d \u12e8\u120d\u1245 \u120d\u12e9\u127d\u1295 \u12ed\u1218\u120d\u12a8\u1271",
     download: "አፕሊኬሽን ያውርዱ",
     branches: "አካባቢያችን",
     contact: "ያግኙን",
@@ -130,9 +111,9 @@ const translations = {
   },
   or: {
     heroTitle: "Nelliy's Coffee",
-    heroSubtitle: "Bunaa fi Badhaasaa Addis Ababa",
-    scanEarn: "Scan & Qabsi Reewards",
-    scanDesc: "QR code kee kee fi cup kee fi meeshaa irra scan gochuu dhiyaatu qabda",
+    heroSubtitle: "Rasiidii kee ergi; birrii 30 hundaaf qabxii 1 argadhu.",
+    scanEarn: "Rasiidii Ergi",
+    scanDesc: "Daawwannaa kee booda suuraa rasiidii ifa ta'e ergi. Qabxiin erga mirkanaa'ee booda ni dabalama.",
     uploadReceipt: "Galmee Booduu",
     uploadDesc: "Galmee kee boduu fi AI OCRtti qabda argachuuf",
     rewards: "Qabda",
@@ -140,102 +121,32 @@ const translations = {
     orderAhead: "Dursee Order",
     orderAheadDesc: "Furmaata kee yeroo dhufuun dursee order goi",
     howItWorks: "Akkaataa ishee",
-    step1Title: "Scan yookiin Boodi",
-    step1Desc: "QR code scan yookiin galmee kee bodi",
+    step1Title: "Rasiidii ergi",
+    step1Desc: "Suuraa rasiidii ifa ta'e kaasiitii qorannooaf ergi.",
     step2Title: "Qabda Argachuu",
-    step2Desc: "10 ETB hundaatti 1 qabda argachuu",
+    step2Desc: "Birrii 30 hundaaf qabxii 1 argadhu. Sadarkaa ol-aanaa irratti qabxii dabalataa argadhu.",
     step3Title: "Qabda Fayyadami",
     step3Desc: "Qabda fayyadamiin dhugaatii bilisaa fi wantoota biraa argachuuf",
     tiers: "Giddugaleessa",
-    bronze: "Muka",
-    silver: "Zinjibiraa",
-    gold: "Waaqaa",
+    bronze: "Bronze",
+    silver: "Silver",
+    gold: "Gold",
     vip: "VIP",
     features: "Maaliif Nelliy's filattu?",
-    feature1: "Qabda argachuu guutummaa",
-    feature2: "Kaffaltii guddinaa",
-    feature3: "Dhugaatii guyyaa dhalootaa",
-    feature4: "Qabda qusachuu",
-    feature5: "Dursee order gochuu fi safarrii dhiisuu",
-    feature6: "Qabda kee foon kee irraa ilaali",
+    feature1: "Birrii 30 hundaaf qabxii 1",
+    feature2: "Sadarkaan kee ol kaanaan qabxii dabalataa argadhu.",
+    feature3: "Qabxii bonus guyyaa dhalootaa 150",
+    feature4: "Hiriyyaa ulaagaa guutu tokkoof qabxii 200",
+    feature5: "Qabxii argachuuf rasiidii ergi",
+    feature6: "Badhaasa qabxii 1,000 irraa jalqabu fudhadhu",
     download: "App boodi",
     branches: "Bakka Keenya",
     contact: "Nu qunnami",
     language: "Afaan",
   },
-  ar: {
-    heroTitle: "قهوة نيلي",
-    heroSubtitle: "أفضل قهوة وبرنامج مكافآت في أديس أبابا",
-    scanEarn: "امسح واكسب المكافآت",
-    scanDesc: "امسح رمز QR من الإيصال أو الكوب أو الطاولة لكسب النقاط فوراً",
-    uploadReceipt: "رفع الإيصال",
-    uploadDesc: "ارفع إيصالك واكسب النقاط تلقائياً بتقنية OCR الذكية",
-    rewards: "المكافآت",
-    rewardsDesc: "استبدل نقاطك بقهوة مجانية وحلويات والمزيد",
-    orderAhead: "اطلب مسبقاً",
-    orderAheadDesc: "اطلب قهوتك المفضلة قبل وصولك",
-    howItWorks: "كيف يعمل؟",
-    step1Title: "امسح أو ارفع",
-    step1Desc: "امسح رمز QR أو ارفع إيصالك",
-    step2Title: "اكسب النقاط",
-    step2Desc: "نقطة واحدة لكل 10 بر إثيوبي",
-    step3Title: "استبدل المكافآت",
-    step3Desc: "استخدم نقاطك للحصول على مشروبات وحلويات مجانية",
-    tiers: "مستويات العضوية",
-    bronze: "برونز",
-    silver: "فضة",
-    gold: "ذهب",
-    vip: "VIP",
-    features: "لماذا تختار نيلي؟",
-    feature1: "اكسب نقاطاً على كل عملية شراء",
-    feature2: "عروض حصرية للأعضاء فقط",
-    feature3: "مشروب مجاني في عيد ميلادك",
-    feature4: "مكافآت الإحالة",
-    feature5: "اطلب مسبقاً وتجنب الانتظار",
-    feature6: "تتبع مكافآتك من هاتفك",
-    download: "تحميل التطبيق",
-    branches: "موقعنا",
-    contact: "تواصل معنا",
-    language: "اللغة",
-  },
-  fr: {
-    heroTitle: "Nelliy's Coffee",
-    heroSubtitle: "Le meilleur café et programme de fidélité d'Addis-Abeba",
-    scanEarn: "Scanner & Gagner des Récompenses",
-    scanDesc: "Scannez le QR code sur votre reçu, tasse ou table pour gagner des points instantanément",
-    uploadReceipt: "Télécharger le Reçu",
-    uploadDesc: "Téléchargez votre reçu et gagnez des points automatiquement grâce à l'OCR IA",
-    rewards: "Récompenses",
-    rewardsDesc: "Échangez vos points contre des cafés gratuits, pâtisseries et plus encore",
-    orderAhead: "Commander à l'Avance",
-    orderAheadDesc: "Commandez votre café préféré avant d'arriver",
-    howItWorks: "Comment ça marche ?",
-    step1Title: "Scanner ou Télécharger",
-    step1Desc: "Scannez un QR code ou téléchargez votre reçu",
-    step2Title: "Gagner des Points",
-    step2Desc: "1 point pour chaque 10 ETB dépensé",
-    step3Title: "Échanger des Récompenses",
-    step3Desc: "Utilisez vos points pour des boissons et friandises gratuites",
-    tiers: "Niveaux d'Adhésion",
-    bronze: "Bronze",
-    silver: "Argent",
-    gold: "Or",
-    vip: "VIP",
-    features: "Pourquoi choisir Nelliy's ?",
-    feature1: "Gagnez des points sur chaque achat",
-    feature2: "Promotions exclusives aux membres",
-    feature3: "Boisson gratuite pour votre anniversaire",
-    feature4: "Bonus de parrainage",
-    feature5: "Commandez à l'avance et évitez la file",
-    feature6: "Suivez vos récompenses sur votre téléphone",
-    download: "Télécharger l'App",
-    branches: "Notre Emplacement",
-    contact: "Contactez-nous",
-    language: "Langue",
-  }
+
 }
 
-import Image from 'next/image'
 import dynamic from 'next/dynamic'
 
 const NelliyMap = dynamic(() => import('@/components/ui/NelliyMap'), { ssr: false })
@@ -244,18 +155,18 @@ const GOOGLE_REVIEW_URL = 'https://www.google.com/maps/place/Nelliy%27s+Coffee/@
 
 export default function HomePage() {
   const [lang, setLangState] = useState('en')
-  const { theme, resolvedTheme, setTheme } = useTheme()
+  const reducedMotion = useReducedMotion()
   const [leaderboard, setLeaderboard] = useState<any[]>([])
   const t = translations[lang as keyof typeof translations]
-  const isRtl = lang === 'ar'
 
   const setLang = (code: string) => {
     setLangState(code)
+    localStorage.setItem('nelliy_lang', code)
     localStorage.setItem('nelliy-lang', code)
   }
 
   useEffect(() => {
-    const saved = localStorage.getItem('nelliy-lang')
+    const saved = localStorage.getItem('nelliy_lang') || localStorage.getItem('nelliy-lang')
     if (saved && translations[saved as keyof typeof translations]) setLangState(saved)
   }, [])
 
@@ -278,21 +189,21 @@ export default function HomePage() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors duration-300" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="min-h-screen bg-background text-foreground transition-colors duration-300" dir="ltr">
       {/* Knife Navbar */}
       <KnifeNavbar lang={lang} setLang={setLang} labels={{ howItWorks: t.howItWorks, tiers: t.tiers, contact: t.contact }} />
 
 
       {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center pt-20 overflow-hidden">
+      <section className="relative min-h-[min(900px,100svh)] flex items-center pt-20 overflow-hidden">
 
         {/* === BACKGROUND PHOTO (back1.jpg) with Ken Burns zoom === */}
         <motion.div
           className="absolute inset-0 bg-cover bg-center"
           style={{ backgroundImage: 'url(/back1.jpg)' }}
           initial={{ scale: 1 }}
-          animate={{ scale: 1.08 }}
-          transition={{ duration: 20, repeat: Infinity, repeatType: 'reverse', ease: 'linear' }}
+          animate={{ scale: reducedMotion ? 1 : 1.08 }}
+          transition={reducedMotion ? { duration: 0 } : { duration: 20, repeat: Infinity, repeatType: 'reverse', ease: 'linear' }}
         />
 
         {/* Dark gradient overlay */}
@@ -330,9 +241,9 @@ export default function HomePage() {
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-                <Link href="/scan">
+                <Link href="/upload" aria-label="Upload a receipt to earn points">
                   <Button size="lg" className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white shadow-2xl shadow-amber-500/30 hover:shadow-amber-500/50 transition-all group px-8">
-                    <Scan className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
+                    <Camera className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
                     {t.scanEarn}
                     <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                   </Button>
@@ -344,14 +255,10 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              {/* Stats */}
-              <div className="mt-14 flex flex-wrap gap-10 justify-center lg:justify-start">
-                {[['2K+', 'Happy Members'], ['1', 'Branch'], ['10K+', 'Points Earned']].map(([val, label]) => (
-                  <div key={label} className="text-center">
-                    <div className="text-3xl font-bold text-white">{val}</div>
-                    <div className="text-white/50 text-sm mt-0.5">{label}</div>
-                  </div>
-                ))}
+              <div className="mt-8 flex justify-center lg:justify-start">
+                <p className="rounded-full border border-white/20 bg-black/25 px-4 py-2 text-sm font-medium text-white/85 backdrop-blur-sm">
+                  1 point for every 30 ETB spent
+                </p>
               </div>
             </motion.div>
 
@@ -369,8 +276,8 @@ export default function HomePage() {
         >
           <span className="text-white/40 text-xs tracking-widest uppercase">Scroll</span>
           <motion.div
-            animate={{ y: [0, 8, 0] }}
-            transition={{ duration: 1.5, repeat: Infinity }}
+            animate={reducedMotion ? undefined : { y: [0, 8, 0] }}
+            transition={reducedMotion ? { duration: 0 } : { duration: 1.5, repeat: Infinity }}
           >
             <ChevronDown className="w-6 h-6 text-white/40" />
           </motion.div>
@@ -385,14 +292,14 @@ export default function HomePage() {
               <Zap className="w-3 h-3 mr-1" />
               Easy Steps
             </Badge>
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-amber-900">
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-amber-900 dark:text-amber-100">
               {t.howItWorks}
             </h2>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
             {[
-              { icon: Scan, title: t.step1Title, desc: t.step1Desc, number: '01' },
+              { icon: Camera, title: t.step1Title, desc: t.step1Desc, number: '01' },
               { icon: Wallet, title: t.step2Title, desc: t.step2Desc, number: '02' },
               { icon: Gift, title: t.step3Title, desc: t.step3Desc, number: '03' },
             ].map((step, i) => (
@@ -404,7 +311,7 @@ export default function HomePage() {
                 viewport={{ once: true }}
                 className="relative"
               >
-                <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-8 text-center border border-amber-100 hover:border-amber-200 transition-all hover:shadow-xl"
+                <div className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-zinc-900 dark:to-zinc-800 rounded-2xl p-8 text-center border border-amber-100 dark:border-zinc-700 hover:border-amber-200 transition-all hover:shadow-xl"
                 >
                   <div className="w-16 h-16 bg-gradient-to-br from-amber-500 to-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
                     <step.icon className="w-8 h-8 text-white" />
@@ -412,10 +319,10 @@ export default function HomePage() {
                   <div className="text-6xl font-display font-bold text-amber-200 absolute top-4 right-4">
                     {step.number}
                   </div>
-                  <h3 className="font-display text-xl font-bold text-amber-900 mb-3">
+                  <h3 className="font-display text-xl font-bold text-amber-900 dark:text-amber-100 mb-3">
                     {step.title}
                   </h3>
-                  <p className="text-amber-700/70">
+                  <p className="text-amber-700/70 dark:text-amber-200/80">
                     {step.desc}
                   </p>
                 </div>
@@ -438,17 +345,17 @@ export default function HomePage() {
               <Crown className="w-3 h-3 mr-1" />
               Exclusive Benefits
             </Badge>
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-amber-900">
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-amber-900 dark:text-amber-100">
               {t.tiers}
             </h2>
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { tier: t.bronze, color: 'from-amber-700 to-amber-900', points: '0–500', benefits: ['1 point per 10 ETB', 'Birthday reward', 'Member promotions'], icon: Medal },
-              { tier: t.silver, color: 'from-gray-300 to-gray-500', points: '501–2000', benefits: ['1.25x points', 'Priority ordering', 'Exclusive deals', 'Free add-ons'], icon: Star },
-              { tier: t.gold, color: 'from-yellow-400 to-amber-600', points: '2001–5000', benefits: ['1.5x points', 'Free birthday drink', 'Early access', 'Quarterly bonus'], icon: Crown },
-              { tier: t.vip, color: 'from-purple-500 to-pink-500', points: '5000+', benefits: ['2x points', 'Personal concierge', 'Exclusive events', 'Free delivery', 'Anniversary bonus'], icon: Gem },
+              { tier: t.bronze, color: 'from-amber-700 to-amber-900', points: '0–5,000', multiplier: '1× points', benefits: ['Birthday bonus points'], icon: Medal },
+              { tier: t.silver, color: 'from-gray-400 to-gray-600', points: '5,001–20,000', multiplier: '1.25× points', benefits: ['Free add-on monthly', 'Birthday bonus points'], icon: Star },
+              { tier: t.gold, color: 'from-yellow-500 to-amber-700', points: '20,001–49,999', multiplier: '1.5× points', benefits: ['2 free add-ons monthly', 'Priority support', 'Birthday bonus points'], icon: Crown },
+              { tier: t.vip, color: 'from-purple-600 to-pink-700', points: '50,000+', multiplier: '2× points', benefits: ['Unlimited free add-ons', 'Exclusive VIP events', 'Dedicated support'], icon: Gem },
             ].map((item, i) => (
               <motion.div
                 key={i}
@@ -469,7 +376,8 @@ export default function HomePage() {
                     <item.icon className="w-8 h-8" />
                   </div>
                   <h3 className="font-display text-2xl font-bold mb-2">{item.tier}</h3>
-                  <div className="text-white/80 text-sm mb-4">{item.points} points</div>
+                  <div className="text-white/85 text-sm mb-2">{item.points} points</div>
+                  <p className="font-semibold text-white mb-4">{item.multiplier}</p>
                   <ul className="space-y-2 text-sm text-white/90">
                     {item.benefits.map((benefit, j) => (
                       <li key={j} className="flex items-center gap-2">
@@ -482,6 +390,13 @@ export default function HomePage() {
               </motion.div>
             ))}
           </div>
+          <div className="mt-8 rounded-2xl border border-amber-200 bg-white/80 p-5 text-center text-amber-900 shadow-sm dark:border-amber-900 dark:bg-zinc-900 dark:text-amber-100">
+            <p className="font-semibold">Redeem points for rewards</p>
+            <p className="mt-1 text-sm text-amber-800 dark:text-amber-200">Free espresso: 1,000 points · Free croissant: 1,200 points · Free cappuccino: 1,500 points</p>
+            <Link href="/rewards" className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-semibold text-amber-800 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 dark:text-amber-200">
+              View reward options
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -493,7 +408,7 @@ export default function HomePage() {
               <Award className="w-3 h-3 mr-1" />
               Benefits
             </Badge>
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-amber-900">
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-amber-900 dark:text-amber-100">
               {t.features}
             </h2>
           </div>
@@ -510,9 +425,9 @@ export default function HomePage() {
               <div className="absolute -inset-4 bg-amber-500/10 rounded-3xl blur-2xl" />
               <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-amber-100 aspect-video">
                 <video
-                  autoPlay
+                  autoPlay={!reducedMotion}
                   muted
-                  loop
+                  loop={!reducedMotion}
                   playsInline
                   poster="/back1.jpg"
                   className="w-full h-full object-cover"
@@ -520,7 +435,7 @@ export default function HomePage() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
                 <div className="absolute bottom-5 left-5 right-5">
-                  <div className="bg-black/40 backdrop-blur-md rounded-2xl px-4 py-3 border border-white/10 flex items-center gap-3">
+                  <div className="bg-black/55 backdrop-blur-md rounded-2xl px-4 py-3 border border-white/10 flex items-center gap-3">
                     <div className="w-9 h-9 bg-gradient-to-br from-amber-500 to-orange-500 rounded-xl flex items-center justify-center flex-shrink-0">
                       <Coffee className="w-5 h-5 text-white" />
                     </div>
@@ -528,9 +443,7 @@ export default function HomePage() {
                       <p className="text-white font-semibold text-sm">Nelliy's Coffee</p>
                       <p className="text-white/60 text-xs">Gazebo, Addis Ababa</p>
                     </div>
-                    <div className="ml-auto flex gap-0.5">
-                      {[1,2,3,4,5].map(s => <Star key={s} className="w-3 h-3 text-amber-400 fill-amber-400" />)}
-                    </div>
+                    <span className="ml-auto text-xs font-medium text-white/85">Addis Ababa</span>
                   </div>
                 </div>
               </div>
@@ -552,12 +465,12 @@ export default function HomePage() {
                   whileInView={{ opacity: 1, scale: 1 }}
                   transition={{ delay: i * 0.05 }}
                   viewport={{ once: true }}
-                  className="flex items-center gap-4 p-5 bg-amber-50 rounded-xl border border-amber-100 hover:border-amber-300 hover:shadow-md transition-all"
+                  className="flex items-center gap-4 p-5 bg-amber-50 dark:bg-zinc-900 rounded-xl border border-amber-100 dark:border-zinc-700 hover:border-amber-300 hover:shadow-md transition-all"
                 >
                   <div className="w-11 h-11 bg-gradient-to-br from-amber-500 to-orange-500 rounded-xl flex items-center justify-center flex-shrink-0">
                     <item.icon className="w-5 h-5 text-white" />
                   </div>
-                  <span className="text-amber-900 font-medium text-sm">{item.text}</span>
+                  <span className="text-amber-900 dark:text-amber-100 font-medium text-sm">{item.text}</span>
                 </motion.div>
               ))}
             </div>
@@ -608,7 +521,7 @@ export default function HomePage() {
                   </div>
                   {/* 1st */}
                   <div className="flex flex-col items-center gap-2 flex-1">
-                    <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 3, repeat: Infinity }}
+                    <motion.div animate={reducedMotion ? undefined : { y: [0, -8, 0] }} transition={reducedMotion ? { duration: 0 } : { duration: 3, repeat: Infinity }}
                       className="w-20 h-20 bg-gradient-to-br from-yellow-400 to-amber-500 rounded-full flex items-center justify-center text-white font-bold text-2xl shadow-2xl ring-4 ring-yellow-400/50">
                       {leaderboard[0]?.name?.[0]?.toUpperCase()}
                     </motion.div>
@@ -675,7 +588,7 @@ export default function HomePage() {
               Rate Us on Google
             </h2>
             <p className="text-amber-700/70 text-lg max-w-xl mx-auto">
-              Love your coffee? Leave us a Google review and earn <span className="font-bold text-amber-600">50 bonus points</span> instantly!
+              Share an honest review of your visit and claim <span className="font-bold text-amber-600">100 bonus points</span>.
             </p>
           </div>
 
@@ -692,22 +605,17 @@ export default function HomePage() {
                 <div className="w-24 h-24 bg-gradient-to-br from-amber-400 to-orange-500 rounded-3xl flex items-center justify-center mx-auto mb-3 shadow-xl">
                   <Star className="w-12 h-12 text-white fill-white" />
                 </div>
-                <div className="flex gap-1 justify-center">
-                  {[1,2,3,4,5].map(s => (
-                    <Star key={s} className="w-6 h-6 text-amber-400 fill-amber-400" />
-                  ))}
-                </div>
-                <p className="text-amber-600 text-sm mt-1 font-medium">4.8 on Google</p>
+                <p className="text-amber-700 text-sm mt-2 font-medium">Review Nelliy&apos;s Coffee</p>
               </div>
 
               {/* Steps */}
               <div className="flex-1">
-                <h3 className="font-display text-2xl font-bold text-amber-900 mb-4">How to earn your 100 points</h3>
+                <h3 className="font-display text-2xl font-bold text-amber-900 mb-4">How to claim your 100 points</h3>
                 <div className="space-y-3">
                   {[
                     { step: '1', text: 'Sign in to your Nelliy\'s account' },
                     { step: '2', text: 'Click the button below to open Google Maps' },
-                    { step: '3', text: 'Leave an honest review (any star rating)' },
+                    { step: '3', text: 'Leave an honest review based on your experience' },
                     { step: '4', text: 'Come back and submit your Google username to claim points' },
                   ].map(item => (
                     <div key={item.step} className="flex items-center gap-3">
@@ -778,18 +686,13 @@ export default function HomePage() {
               Start Earning Today!
             </h2>
             <p className="text-white/80 max-w-2xl mx-auto mb-6">
-              Join thousands of coffee lovers who are earning free drinks and exclusive rewards at Nelliy's Coffee in Addis Ababa.
+              Create a free account to collect points and redeem rewards at Nelliy&apos;s Coffee in Addis Ababa.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/register">
                 <Button size="lg" className="bg-white text-amber-700 hover:bg-amber-50 shadow-xl">
                   Create Free Account
                   <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-              </Link>
-              <Link href="/admin/login">
-                <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10">
-                  Business Login
                 </Button>
               </Link>
             </div>
@@ -871,13 +774,13 @@ export default function HomePage() {
                 <img src="/Nelliys Logo Coffee-01.png" alt="Nelliy's Coffee" className="h-10 w-auto object-contain brightness-0 invert" />
               </div>
               <p className="text-white/70 text-sm">
-                Addis Ababa's finest coffee experience. Earn points, unlock rewards, and enjoy premium coffee at Gazebo and beyond.
+                Enjoy Nelliy's Coffee in Addis Ababa. Upload receipts to earn points and redeem rewards.
               </p>
             </div>
             <div>
               <h4 className="font-bold mb-4">Quick Links</h4>
               <ul className="space-y-2 text-white/70 text-sm">
-                <li><Link href="/scan" className="hover:text-white">Scan QR</Link></li>
+                <li><Link href="/upload" className="hover:text-white">Upload Receipt</Link></li>
                 <li><Link href="/rewards" className="hover:text-white">Rewards</Link></li>
                 <li><Link href="/leaderboard" className="hover:text-white">Leaderboard</Link></li>
                 <li><Link href="/order" className="hover:text-white">Order Ahead</Link></li>
@@ -898,7 +801,6 @@ export default function HomePage() {
                 <li><Link href="/privacy" className="hover:text-white">Privacy Policy</Link></li>
                 <li><Link href="/terms" className="hover:text-white">Terms of Service</Link></li>
                 <li><Link href="/faq" className="hover:text-white">FAQ</Link></li>
-                <li><Link href="/admin/login" className="hover:text-white text-white/30 hover:text-white/70 transition-colors">Admin</Link></li>
               </ul>
             </div>
           </div>
@@ -915,18 +817,26 @@ function ContactForm() {
   const [form, setForm] = useState({ name: '', contact: '', message: '' })
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
+  const [error, setError] = useState('')
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSending(true)
+    setError('')
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       })
-      if (res.ok) { setSent(true); setForm({ name: '', contact: '', message: '' }) }
-    } finally { setSending(false) }
+      if (!res.ok) throw new Error('Unable to send your message. Please try again.')
+      setSent(true)
+      setForm({ name: '', contact: '', message: '' })
+    } catch {
+      setError('Unable to send your message. Please try again or contact us by phone.')
+    } finally {
+      setSending(false)
+    }
   }
 
   if (sent) return (
@@ -942,32 +852,19 @@ function ContactForm() {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <Input placeholder="Your Name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-        className="bg-white border-amber-200 focus:border-amber-400" required />
-      <Input placeholder="Email or Phone" value={form.contact} onChange={e => setForm(f => ({ ...f, contact: e.target.value }))}
-        className="bg-white border-amber-200 focus:border-amber-400" required />
-      <textarea placeholder="Your Message" rows={4} value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
-        className="w-full px-4 py-3 rounded-xl border border-amber-200 focus:border-amber-400 bg-white resize-none" required />
+      <label htmlFor="contact-name" className="sr-only">Your name</label>
+      <Input id="contact-name" autoComplete="name" placeholder="Your Name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+        className="bg-white border-amber-200 focus:border-amber-400" minLength={2} required />
+      <label htmlFor="contact-info" className="sr-only">Email or phone number</label>
+      <Input id="contact-info" placeholder="Email or Phone" value={form.contact} onChange={e => setForm(f => ({ ...f, contact: e.target.value }))}
+        className="bg-white border-amber-200 focus:border-amber-400" minLength={5} required />
+      <label htmlFor="contact-message" className="sr-only">Your message</label>
+      <textarea id="contact-message" placeholder="Your Message (at least 10 characters)" rows={4} value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
+        className="w-full px-4 py-3 rounded-xl border border-amber-200 focus:border-amber-400 bg-white resize-none" minLength={10} required />
+      {error && <p role="alert" className="text-sm font-medium text-red-700">{error}</p>}
       <Button type="submit" disabled={sending} className="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white">
         {sending ? 'Sending...' : 'Send Message'}
       </Button>
     </form>
-  )
-}
-
-function FeatureCard({ icon, title, description, delay }: { icon: React.ReactNode, title: string, description: string, delay: number }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay }}
-      className="bg-black/30 backdrop-blur-md rounded-2xl p-6 border border-white/10 hover:border-white/30 hover:bg-black/40 transition-all group"
-    >
-      <div className="w-14 h-14 bg-gradient-to-br from-amber-500 to-orange-500 rounded-2xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-        {icon}
-      </div>
-      <h3 className="font-display text-lg font-bold text-white mb-2">{title}</h3>
-      <p className="text-white/60 text-sm">{description}</p>
-    </motion.div>
   )
 }

@@ -132,10 +132,10 @@ export default function LoginPage() {
           </div>
           <h2 className="font-display text-4xl font-bold mb-4">Earn on Every Sip</h2>
           <p className="text-white/80 max-w-sm text-lg leading-relaxed">
-            Join thousands of coffee lovers earning free drinks and exclusive rewards at Ethiopia's finest coffee shops.
+            Join Nelliy's Coffee Rewards. Upload receipts, collect points, and redeem rewards in Addis Ababa.
           </p>
           <div className="mt-10 grid grid-cols-3 gap-4">
-            {[['2K+', 'Members'], ['1', 'Branch'], ['10K+', 'Points Earned']].map(([val, label]) => (
+            {[['100', 'Welcome points'], ['30 ETB', 'per base point'], ['150', 'Birthday points']].map(([val, label]) => (
               <div key={label} className="bg-white/10 backdrop-blur-sm rounded-2xl p-4">
                 <div className="text-2xl font-bold">{val}</div>
                 <div className="text-white/70 text-xs mt-1">{label}</div>

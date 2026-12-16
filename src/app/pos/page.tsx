@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Minus, Trash2, QrCode, Printer, RotateCcw, Search, Loader2, CheckCircle, Coffee, Lock } from 'lucide-react'
 import { toast } from 'sonner'
 import QRCode from 'qrcode'
+import { POINTS_PER_ETB } from '@/lib/constants'
 
 interface Product {
   id: string
@@ -111,7 +112,7 @@ export default function StandalonePOS() {
 
   const total = cart.reduce((sum, i) => sum + i.product.price * i.qty, 0)
   const bonusPoints = cart.reduce((sum, i) => sum + i.product.bonusPoints * i.qty, 0)
-  const basePoints = Math.floor(total / 10)
+  const basePoints = Math.floor(total / POINTS_PER_ETB)
   const totalPoints = basePoints + bonusPoints
 
   const generateQR = async () => {
@@ -395,7 +396,7 @@ export default function StandalonePOS() {
                 </div>
                 <div className="border-t border-amber-200 pt-1.5 space-y-1">
                   <div className="flex justify-between text-xs text-amber-700">
-                    <span>Base points (1 per 10 Br)</span>
+                    <span>Base points (1 per 30 Br)</span>
                     <span className="font-semibold">+{basePoints} pts</span>
                   </div>
                   {bonusPoints > 0 && (
