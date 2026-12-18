@@ -1,19 +1,19 @@
-// Validates required environment variables at startup
+// Validates required environment variables at runtime startup
 // Import this in any server-side entry point
 
 const REQUIRED_IN_PRODUCTION = [
   'DATABASE_URL',
   'NEXTAUTH_SECRET',
   'NEXTAUTH_URL',
-  'ADMIN_USERNAME',
-  'ADMIN_PASSWORD',
   'ADMIN_SECRET',
   'RECEIPT_QR_SECRET',
-  'CRON_SECRET',
-  'POS_PIN',
 ]
 
 const WARN_IF_MISSING = [
+  'ADMIN_USERNAME',
+  'ADMIN_PASSWORD',
+  'CRON_SECRET',
+  'POS_PIN',
   'TEXTBEE_API_KEY',
   'TEXTBEE_DEVICE_ID',
   'OCR_SPACE_API_KEY',
@@ -25,6 +25,7 @@ const WARN_IF_MISSING = [
 
 export function validateEnv() {
   if (process.env.NODE_ENV !== 'production') return
+  if (process.env.NEXT_PHASE === 'phase-production-build') return
 
   const missing = REQUIRED_IN_PRODUCTION.filter(k => !process.env[k])
   if (missing.length > 0) {

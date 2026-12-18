@@ -3,15 +3,6 @@ import crypto from 'crypto'
 import { z } from 'zod'
 import { rateLimit } from '@/lib/rateLimit'
 
-const ENV_QR_SECRET = process.env.RECEIPT_QR_SECRET
-const ENV_POS_PIN = process.env.POS_PIN
-if (process.env.NODE_ENV === 'production') {
-  if (!ENV_QR_SECRET) throw new Error('RECEIPT_QR_SECRET env var is required in production')
-  if (!ENV_POS_PIN) throw new Error('POS_PIN env var is required in production')
-}
-const QR_SECRET = ENV_QR_SECRET || 'dev-only-secret-do-not-use-in-prod'
-const POS_PIN = ENV_POS_PIN || '1234'
-
 const schema = z.object({
   pin: z.string().min(1),
   receiptNumber: z.string().min(1).max(50),
@@ -30,19 +21,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 })
   }
 
+  const envQrSecret = process.env.RECEIPT_QR_SECRET
+  const envPosPin = process.env.POS_PIN
+  if (process.env.NODE_ENV === 'production' && (!envQrSecret || !envPosPin)) {
+    return NextResponse.json({ error: 'POS secrets are not configured' }, { status: 500 })
+  }
+  const qrSecret = envQrSecret || 'dev-only-secret-do-not-use-in-prod'
+  const posPin = envPosPin || '1234'
+
   try {
     const body = schema.parse(await req.json())
 
     // Verify PIN with timing-safe compare
     const pinBuf = Buffer.from(body.pin)
-    const expectedBuf = Buffer.from(POS_PIN)
+    const expectedBuf = Buffer.from(posPin)
     const match = pinBuf.length === expectedBuf.length &&
       crypto.timingSafeEqual(pinBuf, expectedBuf)
     if (!match) return NextResponse.json({ error: 'Invalid PIN' }, { status: 401 })
 
     const ts = Date.now()
     const payload = `${body.receiptNumber}:${body.branchId}:${body.amount}:${ts}`
-    const sig = crypto.createHmac('sha256', QR_SECRET).update(payload).digest('hex')
+    const sig = crypto.createHmac('sha256', qrSecret).update(payload).digest('hex')
 
     const qrData = JSON.stringify({
       type: 'receipt',

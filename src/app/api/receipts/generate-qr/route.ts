@@ -3,11 +3,11 @@ import { requireAdminToken } from '@/lib/adminAuth'
 import crypto from 'crypto'
 import { z } from 'zod'
 
-const RECEIPT_QR_SECRET = process.env.RECEIPT_QR_SECRET
-if (!RECEIPT_QR_SECRET && process.env.NODE_ENV === 'production') {
-  throw new Error('RECEIPT_QR_SECRET env var is required in production')
+function getQrSecret(): string | null {
+  const secret = process.env.RECEIPT_QR_SECRET
+  if (!secret && process.env.NODE_ENV === 'production') return null
+  return secret || 'dev-only-secret-do-not-use-in-prod'
 }
-const QR_SECRET = RECEIPT_QR_SECRET || 'dev-only-secret-do-not-use-in-prod'
 
 const schema = z.object({
   receiptNumber: z.string().min(1).max(50),
@@ -27,9 +27,14 @@ export async function POST(req: NextRequest) {
   try {
     const { receiptNumber, branchId, amount, items } = schema.parse(await req.json())
 
+    const qrSecret = getQrSecret()
+    if (!qrSecret) {
+      return NextResponse.json({ error: 'RECEIPT_QR_SECRET is not configured' }, { status: 500 })
+    }
+
     const ts = Date.now()
     const payload = `${receiptNumber}:${branchId}:${amount}:${ts}`
-    const sig = crypto.createHmac('sha256', QR_SECRET).update(payload).digest('hex')
+    const sig = crypto.createHmac('sha256', qrSecret).update(payload).digest('hex')
 
     const qrData = JSON.stringify({ type: 'receipt', receiptNumber, branchId, amount, items, ts, sig })
 

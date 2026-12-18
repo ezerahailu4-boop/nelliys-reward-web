@@ -8,14 +8,16 @@ import { notifyTierUpgrade } from '@/lib/notifications'
 import { TIER_MULTIPLIER, QR_SCAN_POINTS } from '@/lib/constants'
 import crypto from 'crypto'
 
-const RECEIPT_QR_SECRET = process.env.RECEIPT_QR_SECRET
-if (!RECEIPT_QR_SECRET && process.env.NODE_ENV === 'production') {
-  throw new Error('RECEIPT_QR_SECRET env var is required in production')
+function getQrSecret(): string | null {
+  const secret = process.env.RECEIPT_QR_SECRET
+  if (!secret && process.env.NODE_ENV === 'production') return null
+  return secret || 'dev-only-secret-do-not-use-in-prod'
 }
-const QR_SECRET = RECEIPT_QR_SECRET || 'dev-only-secret-do-not-use-in-prod'
 
 function verifyReceiptQr(payload: string, sig: string): boolean {
-  const expected = crypto.createHmac('sha256', QR_SECRET).update(payload).digest('hex')
+  const secret = getQrSecret()
+  if (!secret) return false
+  const expected = crypto.createHmac('sha256', secret).update(payload).digest('hex')
   return expected === sig
 }
 
