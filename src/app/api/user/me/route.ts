@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth'
 import { z } from 'zod'
 import sharp from 'sharp'
+import { uploadImageToCloud } from '@/lib/receiptStorage'
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp'])
@@ -62,7 +63,9 @@ export async function PATCH(req: NextRequest) {
           .resize(256, 256, { fit: 'cover' })
           .jpeg({ quality: 75, mozjpeg: true })
           .toBuffer()
-        avatarBase64 = `data:image/jpeg;base64,${compressed.toString('base64')}`
+        const userId = (session!.user as any).id
+        const cloudAvatarUrl = await uploadImageToCloud(compressed, 'nelliy/avatars', `avatar-${userId}-${Date.now()}`)
+        avatarBase64 = cloudAvatarUrl || `data:image/jpeg;base64,${compressed.toString('base64')}`
       }
     } else {
       body = patchSchema.parse(await req.json())

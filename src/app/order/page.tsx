@@ -1,16 +1,17 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, ShoppingCart, Plus, Minus, X, Clock, MapPin, Star, Loader2, CheckCircle, Crown, ShoppingBag, Coffee } from 'lucide-react'
+import { ArrowLeft, ShoppingCart, Plus, Minus, X, Clock, MapPin, Star, Loader2, CheckCircle, Crown, ShoppingBag, Coffee, CreditCard, Banknote } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import BottomNav from '@/components/ui/BottomNav'
-import { POINTS_PER_ETB, GOLD_TOGO_DISCOUNT_PCT, TIER_THRESHOLDS } from '@/lib/constants'
+import { GOLD_TOGO_DISCOUNT_PCT, POINTS_PER_ETB, TIER_THRESHOLDS } from '@/lib/constants'
+import { calculateOrderTotals } from '@/lib/orderPricing'
 
 const CATEGORY_EMOJI: Record<string, string> = {
   Breakfast: '🍳',
@@ -47,12 +48,23 @@ interface Branch {
 type CartItem = MenuItem & { qty: number }
 
 export default function OrderPage() {
+  return (
+    <Suspense>
+      <OrderContent />
+    </Suspense>
+  )
+}
+
+function OrderContent() {
   const { data: session, status } = useSession()
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [menu, setMenu] = useState<MenuItem[]>([])
   const [branches, setBranches] = useState<Branch[]>([])
   const [selectedBranch, setSelectedBranch] = useState('')
   const [fulfillmentType, setFulfillmentType] = useState<'TO_GO' | 'DINE_IN'>('TO_GO')
+  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'chapa'>('cash')
+  const [chapaEnabled, setChapaEnabled] = useState(false)
   const [userTier, setUserTier] = useState<string>('BRONZE')
   const [userPoints, setUserPoints] = useState<number>(0)
   const [loadingMenu, setLoadingMenu] = useState(true)
@@ -66,6 +78,7 @@ export default function OrderPage() {
     discountAmount: number
     totalAmount: number
     fulfillmentType: 'TO_GO' | 'DINE_IN'
+    paymentMethod?: string
   } | null>(null)
   const [notes, setNotes] = useState('')
 
@@ -77,14 +90,16 @@ export default function OrderPage() {
     Promise.all([
       fetch('/api/products').then((r) => (r.ok ? r.json() : { products: [] })),
       fetch('/api/branches').then((r) => (r.ok ? r.json() : { branches: [] })),
+      fetch('/api/payments/methods').then((r) => (r.ok ? r.json() : { methods: { chapa: false } })),
       status === 'authenticated'
         ? fetch('/api/user/me').then((r) => (r.ok ? r.json() : null))
         : Promise.resolve(null),
     ])
-      .then(([p, b, u]) => {
+      .then(([p, b, pm, u]) => {
         setMenu(p.products || [])
         setBranches(b.branches || [])
         if (b.branches?.length) setSelectedBranch(b.branches[0].id)
+        setChapaEnabled(Boolean(pm?.methods?.chapa))
         if (u?.user) {
           setUserTier(u.user.tier || 'BRONZE')
           setUserPoints(u.user.points || 0)
@@ -95,18 +110,46 @@ export default function OrderPage() {
       .finally(() => setLoadingMenu(false))
   }, [status, session])
 
+  useEffect(() => {
+    const txRef = searchParams.get('tx_ref')
+    if (!txRef || status !== 'authenticated') return
+    fetch(`/api/payments/chapa/verify?tx_ref=${encodeURIComponent(txRef)}`)
+      .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+      .then(({ ok, d }) => {
+        if (ok && d.verified && d.order) {
+          setOrderedInfo({
+            orderNumber: d.order.orderNumber,
+            pointsEarned: d.order.pointsEarned,
+            discountAmount: d.order.discountAmount || 0,
+            totalAmount: d.order.totalAmount,
+            fulfillmentType: d.order.fulfillmentType || 'TO_GO',
+            paymentMethod: 'chapa',
+          })
+          toast.success('Payment verified!')
+        } else if (d?.error) {
+          toast.error(d.error)
+        }
+      })
+      .catch(() => {})
+  }, [searchParams, status])
+
   const isGoldOrVip = ['GOLD', 'VIP'].includes(userTier)
   const categories = ['All', ...Array.from(new Set(menu.map((m) => m.category)))]
   const filtered = category === 'All' ? menu : menu.filter((m) => m.category === category)
 
-  const cartSubtotal = cart.reduce((s, i) => s + i.price * i.qty, 0)
-  const discountAmount =
-    fulfillmentType === 'TO_GO' && isGoldOrVip
-      ? Math.round(cartSubtotal * (GOLD_TOGO_DISCOUNT_PCT / 100) * 100) / 100
-      : 0
-  const cartTotal = Math.max(0, Math.round((cartSubtotal - discountAmount) * 100) / 100)
+  const rawSubtotal = cart.reduce((s, i) => s + i.price * i.qty, 0)
   const cartBonusPoints = cart.reduce((s, i) => s + (i.bonusPoints || 0) * i.qty, 0)
-  const cartPoints = Math.floor(cartTotal / POINTS_PER_ETB) + cartBonusPoints
+  const {
+    subtotal: cartSubtotal,
+    discountAmount,
+    totalAmount: cartTotal,
+    pointsEarned: cartPoints,
+  } = calculateOrderTotals({
+    subtotal: rawSubtotal,
+    userTier,
+    fulfillmentType,
+    bonusPoints: cartBonusPoints,
+  })
   const cartCount = cart.reduce((s, i) => s + i.qty, 0)
 
   const addToCart = (item: MenuItem) => {
@@ -139,18 +182,23 @@ export default function OrderPage() {
           branchId: selectedBranch,
           fulfillmentType,
           notes: notes.trim() || undefined,
-          paymentMethod: 'cash',
+          paymentMethod,
           items: cart.map((i) => ({ productId: i.id, quantity: i.qty })),
         }),
       })
       const data = await res.json()
       if (!res.ok) return toast.error(data.error || 'Failed to place order')
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl
+        return
+      }
       setOrderedInfo({
         orderNumber: data.order?.orderNumber || '',
         pointsEarned: data.pointsEarned ?? cartPoints,
         discountAmount: data.discountAmount ?? discountAmount,
         totalAmount: data.totalAmount ?? cartTotal,
         fulfillmentType,
+        paymentMethod,
       })
       setCart([])
       setNotes('')
@@ -185,7 +233,11 @@ export default function OrderPage() {
             </p>
           )}
           <p className="text-amber-900 font-bold text-base mb-1">Total: {orderedInfo.totalAmount} ETB</p>
-          <p className="text-amber-700/70 text-sm mb-2">Your order is being prepared. Pay on pickup.</p>
+          <p className="text-amber-700/70 text-sm mb-2">
+            {orderedInfo.paymentMethod === 'chapa'
+              ? 'Paid online via Chapa. Your order is confirmed!'
+              : 'Your order is being prepared. Pay on pickup.'}
+          </p>
           <p className="text-amber-600 font-semibold mb-6">+{orderedInfo.pointsEarned} points credited!</p>
           <div className="flex gap-3">
             <Button onClick={() => setOrderedInfo(null)} variant="outline" className="flex-1 border-amber-300 text-amber-700">
@@ -444,7 +496,33 @@ export default function OrderPage() {
                 ))}
               </div>
 
-              <div className="px-5 py-3 border-t border-amber-50">
+              <div className="px-5 py-3 border-t border-amber-50 space-y-2.5">
+                {chapaEnabled && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('cash')}
+                      className={`py-2 px-3 rounded-xl text-xs font-semibold border flex items-center justify-center gap-1.5 transition-all ${
+                        paymentMethod === 'cash'
+                          ? 'bg-amber-50 border-amber-400 text-amber-900'
+                          : 'bg-white border-amber-100 text-amber-700'
+                      }`}
+                    >
+                      <Banknote className="w-3.5 h-3.5" /> Cash on Pickup
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('chapa')}
+                      className={`py-2 px-3 rounded-xl text-xs font-semibold border flex items-center justify-center gap-1.5 transition-all ${
+                        paymentMethod === 'chapa'
+                          ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
+                          : 'bg-white border-amber-100 text-amber-700'
+                      }`}
+                    >
+                      <CreditCard className="w-3.5 h-3.5" /> Pay with Chapa
+                    </button>
+                  </div>
+                )}
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}

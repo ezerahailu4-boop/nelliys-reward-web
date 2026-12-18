@@ -3,7 +3,7 @@ const store = new Map<string, { count: number; resetAt: number }>()
 
 // Clean up expired entries every 5 minutes
 if (typeof setInterval !== 'undefined') {
-  setInterval(() => {
+  const timer = setInterval(() => {
     const now = Date.now()
     const keys = Array.from(store.keys())
     for (const key of keys) {
@@ -11,6 +11,7 @@ if (typeof setInterval !== 'undefined') {
       if (entry && now > entry.resetAt) store.delete(key)
     }
   }, 5 * 60 * 1000)
+  timer.unref?.()
 }
 
 export function rateLimit(key: string, limit: number, windowMs: number): boolean {
