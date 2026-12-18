@@ -13,7 +13,7 @@ import { adminFetch } from '@/lib/adminFetch'
 
 const CATEGORIES = ['Coffee', 'Tea', 'Drinks', 'Breakfast', 'Pastries', 'Sandwiches', 'Burgers', 'Wraps', 'Extras']
 
-const EMPTY = { name: '', category: 'Coffee', price: '', bonusPoints: '', description: '', isAvailable: true }
+const EMPTY = { name: '', category: 'Coffee', price: '', bonusPoints: '', rewardPoints: '', description: '', isAvailable: true }
 
 export default function ProductsPage() {
   const ready = useAdminAuth()
@@ -32,7 +32,7 @@ export default function ProductsPage() {
   }, [ready])
 
   const openAdd = () => { setEditing(null); setForm(EMPTY); setShowForm(true) }
-  const openEdit = (p: any) => { setEditing(p); setForm({ name: p.name, category: p.category, price: p.price, bonusPoints: p.bonusPoints, description: p.description, isAvailable: p.isAvailable }); setShowForm(true) }
+  const openEdit = (p: any) => { setEditing(p); setForm({ name: p.name, category: p.category, price: p.price, bonusPoints: p.bonusPoints, rewardPoints: p.rewardPoints || '', description: p.description, isAvailable: p.isAvailable }); setShowForm(true) }
 
   const save = async () => {
     if (!form.name || !form.price) return toast.error('Name and price are required')
@@ -40,7 +40,13 @@ export default function ProductsPage() {
     try {
       const res = await adminFetch('/api/admin/products', {
         method: editing ? 'PATCH' : 'POST',
-        body: JSON.stringify({ ...form, id: editing?.id, price: parseFloat(form.price), bonusPoints: parseInt(form.bonusPoints) || 0 }),
+        body: JSON.stringify({
+          ...form,
+          id: editing?.id,
+          price: parseFloat(form.price),
+          bonusPoints: parseInt(form.bonusPoints, 10) || 0,
+          rewardPoints: parseInt(form.rewardPoints, 10) || 0,
+        }),
       })
       const data = await res.json()
       if (!res.ok) return toast.error(data.error || 'Failed')
@@ -103,7 +109,7 @@ export default function ProductsPage() {
             <table className="w-full">
               <thead className="bg-slate-700/30">
                 <tr>
-                  {['Name', 'Category', 'Price', 'Bonus Pts', 'Status', 'Actions'].map(h => (
+                  {['Name', 'Category', 'Price', 'Point Cost', 'Bonus Pts', 'Status', 'Actions'].map(h => (
                     <th key={h} className="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase">{h}</th>
                   ))}
                 </tr>
@@ -115,6 +121,7 @@ export default function ProductsPage() {
                     <td className="px-4 py-3 text-white font-medium text-sm">{p.name}</td>
                     <td className="px-4 py-3 text-slate-400 text-sm">{p.category}</td>
                     <td className="px-4 py-3 text-amber-400 text-sm font-bold">{p.price} ETB</td>
+                    <td className="px-4 py-3 text-purple-300 text-sm font-semibold">{p.rewardPoints > 0 ? `${p.rewardPoints.toLocaleString()} pts` : '—'}</td>
                     <td className="px-4 py-3 text-green-400 text-sm font-bold">+{p.bonusPoints} pts</td>
                     <td className="px-4 py-3">
                       <Badge className={`text-xs border-0 ${p.isAvailable ? 'bg-green-500/20 text-green-400' : 'bg-slate-500/20 text-slate-400'}`}>
@@ -165,11 +172,16 @@ export default function ProductsPage() {
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="text-slate-400 text-xs mb-1 block">Price (ETB) *</label>
                   <Input type="number" value={form.price} onChange={e => setForm((f: any) => ({ ...f, price: e.target.value }))}
                     placeholder="120" className="bg-slate-800 border-slate-700 text-white" />
+                </div>
+                <div>
+                  <label className="text-slate-400 text-xs mb-1 block">Point Cost</label>
+                  <Input type="number" value={form.rewardPoints} onChange={e => setForm((f: any) => ({ ...f, rewardPoints: e.target.value }))}
+                    placeholder="1500" className="bg-slate-800 border-slate-700 text-white" />
                 </div>
                 <div>
                   <label className="text-slate-400 text-xs mb-1 block">Bonus Points</label>

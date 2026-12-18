@@ -2,8 +2,9 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { signIn } from 'next-auth/react'
 import { motion } from 'framer-motion'
 import { 
@@ -23,6 +24,15 @@ import { toast } from 'sonner'
 import { toE164, isValidE164 } from '@/lib/phone'
 
 export default function RegisterPage() {
+  return (
+    <Suspense>
+      <RegisterForm />
+    </Suspense>
+  )
+}
+
+function RegisterForm() {
+  const searchParams = useSearchParams()
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -31,6 +41,15 @@ export default function RegisterPage() {
     confirmPassword: '',
     referralCode: '',
   })
+  const [refAppliedFromLink, setRefAppliedFromLink] = useState(false)
+
+  useEffect(() => {
+    const ref = searchParams.get('ref') || searchParams.get('referralCode')
+    if (ref && ref.trim()) {
+      setForm((f) => ({ ...f, referralCode: ref.trim().toUpperCase() }))
+      setRefAppliedFromLink(true)
+    }
+  }, [searchParams])
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [agreed, setAgreed] = useState(false)
@@ -254,12 +273,19 @@ export default function RegisterPage() {
                 />
               </div>
 
-              <Input
-                placeholder="Referral Code (optional)"
-                value={form.referralCode}
-                onChange={set('referralCode')}
-                className="h-11 border-amber-200 focus:border-amber-400 bg-white"
-              />
+              <div>
+                <Input
+                  placeholder="Referral Code (optional)"
+                  value={form.referralCode}
+                  onChange={set('referralCode')}
+                  className="h-11 border-amber-200 focus:border-amber-400 bg-white"
+                />
+                {refAppliedFromLink && form.referralCode && (
+                  <p className="text-xs text-green-700 font-medium mt-1">
+                    ✓ Referral code <strong>{form.referralCode}</strong> applied from invite link!
+                  </p>
+                )}
+              </div>
 
               <label className="flex items-start gap-3 cursor-pointer pt-1">
                 <input

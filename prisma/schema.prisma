@@ -34,6 +34,7 @@ model User {
   orders         Order[]
   receipts       Receipt[]
   reviews        Review[]
+  feedbacks      Feedback[]
   rewards        Reward[]
   transactions   Transaction[]
   referredByUser User?          @relation("Referral", fields: [referredBy], references: [id])
@@ -57,6 +58,7 @@ model Branch {
   inventory   Inventory[]
   orders      Order[]
   receipts    Receipt[]
+  feedbacks   Feedback[]
 }
 
 model EmployeeStats {
@@ -121,22 +123,27 @@ model Inventory {
 }
 
 model Order {
-  id             String      @id @default(cuid())
-  orderNumber    String      @unique
-  userId         String
-  branchId       String
-  status         OrderStatus @default(PENDING)
-  totalAmount    Float
-  pointsEarned   Int         @default(0)
-  pointsRedeemed Int         @default(0)
-  paymentMethod  String      @default("cash")
-  paymentStatus  String      @default("pending")
-  notes          String?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
-  branch         Branch      @relation(fields: [branchId], references: [id])
-  user           User        @relation(fields: [userId], references: [id])
-  items          OrderItem[]
+  id              String          @id @default(cuid())
+  orderNumber     String          @unique
+  userId          String
+  branchId        String
+  status          OrderStatus     @default(PENDING)
+  fulfillmentType FulfillmentType @default(TO_GO)
+  subtotal        Float           @default(0)
+  discountAmount  Float           @default(0)
+  discountReason  String?
+  totalAmount     Float
+  pointsEarned    Int             @default(0)
+  pointsRedeemed  Int             @default(0)
+  paymentMethod   String          @default("cash")
+  paymentStatus   String          @default("pending")
+  notes           String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  branch          Branch          @relation(fields: [branchId], references: [id])
+  user            User            @relation(fields: [userId], references: [id])
+  items           OrderItem[]
+  feedbacks       Feedback[]
 }
 
 model OrderItem {
@@ -248,6 +255,37 @@ model Review {
   user      User     @relation(fields: [userId], references: [id])
 }
 
+model Feedback {
+  id           String             @id @default(cuid())
+  userId       String
+  branchId     String?
+  orderId      String?
+  category     FeedbackCategory   @default(SERVICE)
+  rating       Int                @default(5)
+  comment      String
+  status       FeedbackStatus     @default(OPEN)
+  assignedTo   String?
+  internalNote String?
+  respondedAt  DateTime?
+  resolvedAt   DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  user         User               @relation(fields: [userId], references: [id])
+  branch       Branch?            @relation(fields: [branchId], references: [id])
+  order        Order?             @relation(fields: [orderId], references: [id])
+  responses    FeedbackResponse[]
+}
+
+model FeedbackResponse {
+  id            String   @id @default(cuid())
+  feedbackId    String
+  responderName String
+  message       String
+  channel       String   @default("IN_APP")
+  createdAt     DateTime @default(now())
+  feedback      Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+}
+
 model AuditLog {
   id        String   @id @default(cuid())
   adminId   String
@@ -301,4 +339,26 @@ enum RewardStatus {
   ACTIVE
   REDEEMED
   EXPIRED
+}
+
+enum FulfillmentType {
+  TO_GO
+  DINE_IN
+}
+
+enum FeedbackCategory {
+  SERVICE
+  QUALITY
+  REWARDS
+  ORDER
+  SUGGESTION
+  COMPLAINT
+}
+
+enum FeedbackStatus {
+  OPEN
+  IN_PROGRESS
+  RESPONDED
+  RESOLVED
+  CLOSED
 }

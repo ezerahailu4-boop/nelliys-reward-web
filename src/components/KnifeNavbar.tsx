@@ -9,8 +9,9 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   Menu, X, Sun, Moon, ChevronDown,
   Trophy, Clock, Gift, User, LayoutDashboard, Home, MapPin,
-  Sparkles
+  Sparkles, BookOpen
 } from 'lucide-react'
+import MenuPopupModal from './MenuPopupModal'
 import '../styles/knifeNavbar.css'
 
 export interface KnifeLangOption {
@@ -49,6 +50,7 @@ export default function KnifeNavbar({
   const [scrolled,   setScrolled]   = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [langOpen,   setLangOpen]   = useState(false)
+  const [menuOpen,   setMenuOpen]   = useState(false)
   const navLinks = pathname === '/'
     ? [
         { href: '#how-it-works', label: labels?.howItWorks ?? 'How it works', Icon: Clock },
@@ -136,6 +138,10 @@ export default function KnifeNavbar({
           </nav>
 
           <div className="knav__actions">
+            <button type="button" className="knav__lang-btn" onClick={() => setMenuOpen(true)} title="Open Menu & Point Pricing">
+              <BookOpen size={14} />
+              <span className="knav__lang-label">Menu</span>
+            </button>
             <button type="button" className="knav__icon-btn" aria-label="Toggle theme" aria-pressed={resolvedTheme === 'dark'}
               onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
               <Sun className="knav__sun" size={16} />
@@ -284,6 +290,8 @@ export default function KnifeNavbar({
           </>
         )}
       </AnimatePresence>
+
+      <MenuPopupModal open={menuOpen} onClose={() => setMenuOpen(false)} />
     </>
   )
 }

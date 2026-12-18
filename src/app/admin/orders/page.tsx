@@ -117,7 +117,13 @@ export default function AdminOrdersPage() {
                     {orders.map((order, i) => (
                       <motion.tr key={order.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.02 }}
                         className="hover:bg-slate-700/20 transition-colors">
-                        <td className="px-4 py-3 text-white font-mono text-sm">{order.orderNumber}</td>
+                        <td className="px-4 py-3 text-white font-mono text-sm">
+                          {order.orderNumber}
+                          <span className="block text-[10px] text-slate-400">
+                            {order.fulfillmentType === 'DINE_IN' ? 'Dine-In' : 'TO-GO'}
+                            {order.discountAmount > 0 ? ` · -${order.discountAmount} ETB Gold` : ''}
+                          </span>
+                        </td>
                         <td className="px-4 py-3 text-slate-300 text-sm">{order.user?.name || '—'}</td>
                         <td className="px-4 py-3 text-white text-sm font-semibold">{order.totalAmount} ETB</td>
                         <td className="px-4 py-3 text-amber-400 text-sm">+{order.pointsEarned}</td>

@@ -9,6 +9,7 @@ import { ArrowLeft, Users, Copy, Share2, CheckCircle, Loader2, Gift, TrendingUp,
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import BottomNav from '@/components/ui/BottomNav'
+import { WELCOME_BONUS, REFERRAL_BONUS, BIRTHDAY_BONUS } from '@/lib/constants'
 
 const TIER_GRADIENT: Record<string, string> = {
   BRONZE: 'from-amber-600 to-amber-800',
@@ -25,6 +26,7 @@ export default function ReferralPage() {
   const [totalEarned, setTotalEarned] = useState(0)
   const [loading, setLoading] = useState(true)
   const [copied, setCopied] = useState(false)
+  const [copiedLink, setCopiedLink] = useState(false)
   const [claimingBirthday, setClaimingBirthday] = useState(false)
 
   useEffect(() => { if (status === 'unauthenticated') router.push('/login') }, [status, router])
@@ -39,6 +41,10 @@ export default function ReferralPage() {
     }).finally(() => setLoading(false))
   }, [status])
 
+  const shareUrl = typeof window !== 'undefined' && userData?.referralCode
+    ? `${window.location.origin}/register?ref=${userData.referralCode}`
+    : ''
+
   const copy = () => {
     navigator.clipboard.writeText(userData?.referralCode || '')
     setCopied(true)
@@ -46,14 +52,22 @@ export default function ReferralPage() {
     setTimeout(() => setCopied(false), 2000)
   }
 
+  const copyLink = () => {
+    if (!shareUrl) return
+    navigator.clipboard.writeText(shareUrl)
+    setCopiedLink(true)
+    toast.success('Invite link copied!')
+    setTimeout(() => setCopiedLink(false), 2000)
+  }
+
   const share = () => {
     if (navigator.share) {
       navigator.share({
         title: "Join Nelliy's Rewards",
-        text: `☕ I'm earning free coffee at Nelliy's! Use my code ${userData?.referralCode} to get 100 bonus points when you join. I've earned ${userData?.points?.toLocaleString() || 0} points so far!`,
-        url: `${window.location.origin}/register?ref=${userData?.referralCode}`
+        text: `☕ I'm earning free coffee at Nelliy's! Sign up with my link (${userData?.referralCode}) to get ${WELCOME_BONUS} welcome points.`,
+        url: shareUrl,
       })
-    } else copy()
+    } else copyLink()
   }
 
   const claimBirthday = async () => {
@@ -79,14 +93,14 @@ export default function ReferralPage() {
   const isBirthday = bday && today.getMonth() === bday.getMonth() && today.getDate() === bday.getDate()
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50 to-orange-50">
-      <header className="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-amber-100">
+    <div className="min-h-screen bg-gradient-to-b from-amber-50 to-orange-50 dark:from-zinc-950 dark:to-zinc-900">
+      <header className="bg-white/85 dark:bg-zinc-900/85 backdrop-blur-xl sticky top-0 z-50 border-b border-amber-100 dark:border-zinc-800">
         <div className="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
-          <Link href="/dashboard" className="flex items-center gap-2 text-amber-700 hover:text-amber-900">
+          <Link href="/dashboard" className="flex items-center gap-2 text-amber-700 dark:text-amber-400 hover:text-amber-900">
             <ArrowLeft className="w-5 h-5" />
             <span className="font-medium">Back</span>
           </Link>
-          <h1 className="font-display text-lg font-bold text-amber-900">Refer & Earn</h1>
+          <h1 className="font-display text-lg font-bold text-amber-900 dark:text-amber-100">Refer &amp; Earn</h1>
           <div className="w-16" />
         </div>
       </header>
@@ -102,7 +116,7 @@ export default function ReferralPage() {
             </div>
             <div className="flex-1">
               <p className="font-bold text-white">🎂 Happy Birthday!</p>
-              <p className="text-white/80 text-xs">Claim your 150 bonus points today!</p>
+              <p className="text-white/80 text-xs">Claim your {BIRTHDAY_BONUS} bonus points today!</p>
             </div>
             <Button onClick={claimBirthday} disabled={claimingBirthday}
               className="bg-white text-rose-600 hover:bg-rose-50 font-bold text-sm px-4 flex-shrink-0">
@@ -117,7 +131,7 @@ export default function ReferralPage() {
           {[
             { icon: Users, label: 'Referred', value: referrals.length },
             { icon: TrendingUp, label: 'Pts Earned', value: totalEarned.toLocaleString() },
-            { icon: Gift, label: 'Per Referral', value: '200 pts' },
+            { icon: Gift, label: 'Per Referral', value: `${REFERRAL_BONUS} pts` },
           ].map((s, i) => (
             <div key={i} className="bg-white rounded-2xl p-4 border border-amber-100 shadow-sm text-center">
               <s.icon className="w-5 h-5 text-amber-500 mx-auto mb-1" />
@@ -138,20 +152,25 @@ export default function ReferralPage() {
           </div>
         </motion.div>
 
-        {/* Referral Code */}
+        {/* Referral Code & Link */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-          className="bg-white rounded-2xl p-5 border border-amber-100 shadow-sm">
-          <p className="text-sm font-medium text-amber-600 mb-3 text-center">Your Referral Code</p>
-          <div className="bg-amber-50 rounded-2xl p-4 text-center mb-4 border border-amber-200">
-            <p className="font-mono font-bold text-3xl text-amber-900 tracking-widest">{userData?.referralCode}</p>
+          className="bg-white dark:bg-zinc-900 rounded-2xl p-5 border border-amber-100 dark:border-zinc-800 shadow-sm">
+          <p className="text-sm font-medium text-amber-600 dark:text-amber-400 mb-3 text-center">Your Referral Code &amp; Invite Link</p>
+          <div className="bg-amber-50 dark:bg-zinc-800 rounded-2xl p-4 text-center mb-3 border border-amber-200 dark:border-zinc-700">
+            <p className="font-mono font-bold text-3xl text-amber-900 dark:text-amber-200 tracking-widest">{userData?.referralCode}</p>
+            {shareUrl && <p className="text-xs text-amber-700/70 dark:text-zinc-400 mt-2 break-all">{shareUrl}</p>}
           </div>
-          <div className="flex gap-3">
-            <Button onClick={copy} variant="outline" className="flex-1 h-11 border-amber-300 text-amber-700 hover:bg-amber-50">
-              {copied ? <CheckCircle className="w-4 h-4 mr-2 text-green-600" /> : <Copy className="w-4 h-4 mr-2" />}
-              {copied ? 'Copied!' : 'Copy'}
+          <div className="grid grid-cols-3 gap-2">
+            <Button onClick={copy} variant="outline" className="h-11 border-amber-300 text-amber-700 hover:bg-amber-50 text-xs px-2">
+              {copied ? <CheckCircle className="w-3.5 h-3.5 mr-1 text-green-600" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
+              {copied ? 'Copied' : 'Code'}
             </Button>
-            <Button onClick={share} className="flex-1 h-11 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold shadow-md">
-              <Share2 className="w-4 h-4 mr-2" /> Share
+            <Button onClick={copyLink} variant="outline" className="h-11 border-amber-300 text-amber-700 hover:bg-amber-50 text-xs px-2">
+              {copiedLink ? <CheckCircle className="w-3.5 h-3.5 mr-1 text-green-600" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
+              {copiedLink ? 'Copied' : 'Copy Link'}
+            </Button>
+            <Button onClick={share} className="h-11 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-semibold shadow-md text-xs px-2">
+              <Share2 className="w-3.5 h-3.5 mr-1" /> Share
             </Button>
           </div>
         </motion.div>

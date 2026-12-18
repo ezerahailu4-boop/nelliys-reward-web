@@ -46,19 +46,21 @@ export const TIER_STYLES: Record<string, string> = {
 export const TIER_BENEFITS: Record<string, string> = {
   BRONZE: 'Earn 1 pt per 30 ETB spent.',
   SILVER: '1.25× points multiplier + early access to offers.',
-  GOLD: '1.5× points multiplier + priority service.',
-  VIP: '2× points multiplier + exclusive perks & free monthly drink.',
+  GOLD: '1.5× points multiplier + 10% off TO-GO orders + priority service.',
+  VIP: '2× points multiplier + 10% off TO-GO orders + exclusive perks & free monthly drink.',
 }
 
 export const TIER_PERKS: Record<string, string[]> = {
-  BRONZE: ['1x points on every purchase', 'Birthday bonus points'],
+  BRONZE: ['1x points on every purchase (1 pt / 30 ETB)', 'Birthday bonus points'],
   SILVER: ['1.25x points multiplier', 'Free add-on monthly', 'Birthday bonus points'],
-  GOLD: ['1.5x points multiplier', '2 free add-ons monthly', 'Priority support', 'Birthday bonus points'],
-  VIP: ['2x points multiplier', 'Unlimited free add-ons', 'Exclusive VIP events', 'Dedicated support'],
+  GOLD: ['10% off all TO-GO orders', '1.5x points multiplier', '2 free add-ons monthly', 'Priority support', 'Birthday bonus points'],
+  VIP: ['10% off all TO-GO orders', '2x points multiplier', 'Unlimited free add-ons', 'Exclusive VIP events', 'Dedicated support'],
 }
 
-// ── Points ───────────────────────────────────────────────────────────────────
-export const POINTS_PER_ETB = 30        // 1 point per 30 ETB
+// ── Points & Perks ───────────────────────────────────────────────────────────
+export const POINTS_PER_ETB = 30        // 1 point per 30 ETB spent
+export const POINT_VALUE_ETB = 0.08     // ~0.08 ETB redemption value per point (1,000 pts ≈ 80 ETB)
+export const GOLD_TOGO_DISCOUNT_PCT = 10 // 10% off TO-GO orders for Gold & VIP members
 export const WELCOME_BONUS = 100        // Welcome bonus: 100 points
 export const REFERRAL_BONUS = 200       // Referral bonus: 200 points
 export const BIRTHDAY_BONUS = 150       // Birthday bonus: 150 points

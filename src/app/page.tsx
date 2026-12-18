@@ -148,6 +148,7 @@ const translations = {
 }
 
 import dynamic from 'next/dynamic'
+import MenuPopupModal from '@/components/MenuPopupModal'
 
 const NelliyMap = dynamic(() => import('@/components/ui/NelliyMap'), { ssr: false })
 
@@ -155,6 +156,7 @@ const GOOGLE_REVIEW_URL = 'https://www.google.com/maps/place/Nelliy%27s+Coffee/@
 
 export default function HomePage() {
   const [lang, setLangState] = useState('en')
+  const [menuModalOpen, setMenuModalOpen] = useState(false)
   const reducedMotion = useReducedMotion()
   const [leaderboard, setLeaderboard] = useState<any[]>([])
   const t = translations[lang as keyof typeof translations]
@@ -253,17 +255,82 @@ export default function HomePage() {
                     Join Free
                   </Button>
                 </Link>
+                <Button
+                  size="lg"
+                  type="button"
+                  onClick={() => setMenuModalOpen(true)}
+                  className="bg-amber-950/70 backdrop-blur-md border border-amber-400/40 text-amber-100 hover:bg-amber-900/80 transition-all px-6"
+                >
+                  <Coffee className="w-4 h-4 mr-2" />
+                  Menu &amp; Points
+                </Button>
               </div>
 
-              <div className="mt-8 flex justify-center lg:justify-start">
+              <div className="mt-8 flex flex-wrap justify-center lg:justify-start gap-2">
                 <p className="rounded-full border border-white/20 bg-black/25 px-4 py-2 text-sm font-medium text-white/85 backdrop-blur-sm">
-                  1 point for every 30 ETB spent
+                  1 pt / 30 ETB · 1,000 pts ≈ 80 ETB value
+                </p>
+                <p className="rounded-full border border-yellow-400/30 bg-yellow-500/20 px-4 py-2 text-sm font-medium text-yellow-200 backdrop-blur-sm">
+                  👑 Gold Tier: 10% Off TO-GO
                 </p>
               </div>
             </motion.div>
 
-            {/* Right — placeholder to keep grid balance on mobile */}
-            <div className="hidden lg:block" />
+            {/* Right — Glassmorphic Loyalty & Menu Preview Card */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, delay: 0.25 }}
+              className="hidden lg:block"
+            >
+              <div className="bg-black/45 backdrop-blur-xl border border-white/15 rounded-3xl p-6 shadow-2xl max-w-md ml-auto space-y-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-amber-300 text-xs font-bold uppercase tracking-widest">Loyalty Snapshot</p>
+                    <h3 className="font-display text-2xl font-bold text-white mt-0.5">Every Sip Counts</h3>
+                  </div>
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg">
+                    <Crown className="w-6 h-6 text-white" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-2xl bg-white/10 border border-white/10 p-3.5">
+                    <p className="text-white/60 text-xs">Earn Rate</p>
+                    <p className="text-white font-bold text-lg mt-0.5">1 pt / 30 ETB</p>
+                    <p className="text-amber-300/90 text-[11px]">Up to 2× on VIP</p>
+                  </div>
+                  <div className="rounded-2xl bg-white/10 border border-white/10 p-3.5">
+                    <p className="text-white/60 text-xs">Point Value</p>
+                    <p className="text-white font-bold text-lg mt-0.5">1,000 pts</p>
+                    <p className="text-emerald-300 text-[11px]">≈ 80 ETB Espresso</p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-gradient-to-r from-yellow-500/20 to-amber-500/20 border border-yellow-400/30 p-4 flex items-center gap-3">
+                  <Sparkles className="w-5 h-5 text-yellow-300 flex-shrink-0" />
+                  <div>
+                    <p className="text-white font-semibold text-sm">Gold Tier Perk: 10% Off TO-GO</p>
+                    <p className="text-white/75 text-xs">Automatic discount on every TO-GO order at Gold &amp; VIP.</p>
+                  </div>
+                </div>
+
+                <div className="flex gap-2.5">
+                  <Button
+                    type="button"
+                    onClick={() => setMenuModalOpen(true)}
+                    className="flex-1 bg-white text-amber-950 hover:bg-amber-50 font-bold"
+                  >
+                    <Coffee className="w-4 h-4 mr-2" /> Open Menu Pop-Up
+                  </Button>
+                  <Link href="/register" className="flex-1">
+                    <Button variant="outline" className="w-full border-white/30 bg-white/5 text-white hover:bg-white/15 font-semibold">
+                      Get 100 Pts
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </motion.div>
           </div>
         </div>
 
@@ -354,8 +421,8 @@ export default function HomePage() {
             {[
               { tier: t.bronze, color: 'from-amber-700 to-amber-900', points: '0–5,000', multiplier: '1× points', benefits: ['Birthday bonus points'], icon: Medal },
               { tier: t.silver, color: 'from-gray-400 to-gray-600', points: '5,001–20,000', multiplier: '1.25× points', benefits: ['Free add-on monthly', 'Birthday bonus points'], icon: Star },
-              { tier: t.gold, color: 'from-yellow-500 to-amber-700', points: '20,001–49,999', multiplier: '1.5× points', benefits: ['2 free add-ons monthly', 'Priority support', 'Birthday bonus points'], icon: Crown },
-              { tier: t.vip, color: 'from-purple-600 to-pink-700', points: '50,000+', multiplier: '2× points', benefits: ['Unlimited free add-ons', 'Exclusive VIP events', 'Dedicated support'], icon: Gem },
+              { tier: t.gold, color: 'from-yellow-500 to-amber-700', points: '20,001–49,999', multiplier: '1.5× points', benefits: ['10% off all TO-GO orders', '2 free add-ons monthly', 'Priority support', 'Birthday bonus points'], icon: Crown },
+              { tier: t.vip, color: 'from-purple-600 to-pink-700', points: '50,000+', multiplier: '2× points', benefits: ['10% off all TO-GO orders', 'Unlimited free add-ons', 'Exclusive VIP events', 'Dedicated support'], icon: Gem },
             ].map((item, i) => (
               <motion.div
                 key={i}
@@ -391,11 +458,20 @@ export default function HomePage() {
             ))}
           </div>
           <div className="mt-8 rounded-2xl border border-amber-200 bg-white/80 p-5 text-center text-amber-900 shadow-sm dark:border-amber-900 dark:bg-zinc-900 dark:text-amber-100">
-            <p className="font-semibold">Redeem points for rewards</p>
+            <p className="font-semibold">Transparent Point Value: 1 pt per 30 ETB · 1,000 pts ≈ 80 ETB</p>
             <p className="mt-1 text-sm text-amber-800 dark:text-amber-200">Free espresso: 1,000 points · Free croissant: 1,200 points · Free cappuccino: 1,500 points</p>
-            <Link href="/rewards" className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-semibold text-amber-800 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 dark:text-amber-200">
-              View reward options
-            </Link>
+            <div className="mt-3 flex flex-wrap justify-center gap-4">
+              <button
+                type="button"
+                onClick={() => setMenuModalOpen(true)}
+                className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-semibold text-amber-800 underline underline-offset-4 dark:text-amber-200"
+              >
+                Browse Menu &amp; Point Prices
+              </button>
+              <Link href="/rewards" className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 font-semibold text-amber-800 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 dark:text-amber-200">
+                View reward options
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -639,7 +715,7 @@ export default function HomePage() {
                   </a>
                   <Link href="/login">
                     <Button variant="outline" className="border-amber-300 text-amber-700 hover:bg-amber-50 h-12 px-6">
-                      Claim My 50 Points
+                      Claim My 100 Points
                     </Button>
                   </Link>
                 </div>
@@ -809,6 +885,8 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
+
+      <MenuPopupModal open={menuModalOpen} onClose={() => setMenuModalOpen(false)} />
     </div>
   )
 }

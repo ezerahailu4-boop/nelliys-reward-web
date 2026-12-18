@@ -40,5 +40,6 @@ export const config = {
     '/referral/:path*',
     '/settings/:path*',
     '/order/:path*',
+    '/feedback/:path*',
   ],
 }

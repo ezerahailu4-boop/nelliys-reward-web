@@ -11,7 +11,7 @@ const FAQS = [
     emoji: '⭐',
     items: [
       { q: 'How do I earn points?', a: 'Upload your receipt after a purchase. You earn 1 point for every 30 ETB spent, with a tier multiplier applied after approval. You also get 100 welcome points when you sign up!' },
-      { q: 'How many points do I earn per purchase?', a: 'You earn 1 point per 30 ETB. So a 150 ETB purchase earns you 5 base points before any tier multiplier. Higher tiers earn multipliers — Silver 1.25x, Gold 1.5x, VIP 2x.' },
+      { q: 'How many points do I earn per purchase?', a: 'You earn 1 point per 30 ETB (1,000 pts ≈ 80 ETB redemption value). So a 150 ETB purchase earns you 5 base points before any tier multiplier. Higher tiers earn multipliers — Silver 1.25x, Gold 1.5x, VIP 2x.' },
       { q: 'When do my points expire?', a: 'Points never expire as long as your account is active (at least one transaction per 12 months).' },
       { q: 'Why haven\'t my receipt points been added?', a: 'Receipt uploads go through a quick review (usually instant, up to 24 hours for manual review). Check your History tab for status.' },
     ]
@@ -30,7 +30,7 @@ const FAQS = [
     category: 'Membership Tiers',
     emoji: '👑',
     items: [
-      { q: 'What are the membership tiers?', a: 'Bronze (0–5,000 pts), Silver (5,001–20,000 pts), Gold (20,001–49,999 pts), VIP (50,000+ pts). Higher tiers earn more points per purchase and unlock exclusive perks.' },
+      { q: 'What are the membership tiers?', a: 'Bronze (0–5,000 pts), Silver (5,001–20,000 pts), Gold (20,001–49,999 pts), VIP (50,000+ pts). Gold and VIP members also get 10% off all TO-GO orders automatically!' },
       { q: 'How do I move up a tier?', a: 'Simply earn more points! Your tier updates automatically when you cross the threshold. Check your progress bar on the dashboard.' },
       { q: 'Do I lose my tier if I don\'t spend?', a: 'Your tier is updated when you reach a points threshold. Redeeming a reward does not immediately lower your tier.' },
     ]

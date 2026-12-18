@@ -8,6 +8,7 @@ const createSchema = z.object({
   category: z.string().min(1).max(60).optional().default('Coffee'),
   price: z.number().nonnegative(),
   bonusPoints: z.number().int().nonnegative().optional().default(0),
+  rewardPoints: z.number().int().nonnegative().optional().default(0),
   description: z.string().max(500).optional().default(''),
   isAvailable: z.boolean().optional().default(true),
 })
@@ -18,6 +19,7 @@ const patchSchema = z.object({
   category: z.string().min(1).max(60).optional(),
   price: z.number().nonnegative().optional(),
   bonusPoints: z.number().int().nonnegative().optional(),
+  rewardPoints: z.number().int().nonnegative().optional(),
   description: z.string().max(500).optional(),
   isAvailable: z.boolean().optional(),
 })
@@ -42,10 +44,10 @@ export async function POST(req: NextRequest) {
         category: data.category,
         price: data.price,
         bonusPoints: data.bonusPoints,
+        rewardPoints: data.rewardPoints,
         description: data.description,
         isAvailable: data.isAvailable,
-        rewardPoints: 0,
-        stock: 0,
+        stock: 999,
       },
     })
     return NextResponse.json({ product }, { status: 201 })
@@ -61,7 +63,7 @@ export async function PATCH(req: NextRequest) {
   const { error } = requireAdminToken(req)
   if (error) return error
   try {
-    const { id, name, category, price, bonusPoints, description, isAvailable } = patchSchema.parse(await req.json())
+    const { id, name, category, price, bonusPoints, rewardPoints, description, isAvailable } = patchSchema.parse(await req.json())
     const product = await prisma.product.update({
       where: { id },
       data: {
@@ -69,6 +71,7 @@ export async function PATCH(req: NextRequest) {
         ...(category !== undefined && { category }),
         ...(price !== undefined && { price }),
         ...(bonusPoints !== undefined && { bonusPoints }),
+        ...(rewardPoints !== undefined && { rewardPoints }),
         ...(description !== undefined && { description }),
         ...(isAvailable !== undefined && { isAvailable }),
       },

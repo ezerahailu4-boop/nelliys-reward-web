@@ -52,18 +52,18 @@ export async function findCatalogReward(rewardId: string): Promise<CatalogReward
   if (builtIn) return builtIn
 
   const custom = await prisma.product.findFirst({
-    where: { id: rewardId, isRewardItem: true, isAvailable: true, rewardPoints: { gt: 0 } },
+    where: { id: rewardId, isAvailable: true, rewardPoints: { gt: 0 } },
   })
   if (!custom) return null
 
   return {
     id: custom.id,
-    title: custom.name,
+    title: custom.isRewardItem ? custom.name : `Free ${custom.name}`,
     pointsCost: custom.rewardPoints,
     value: custom.price,
     emoji: '🎁',
     category: custom.category.toLowerCase(),
     description: custom.description || undefined,
-    isCustom: true,
+    isCustom: custom.isRewardItem,
   }
 }

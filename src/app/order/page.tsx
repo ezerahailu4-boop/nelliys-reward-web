@@ -5,11 +5,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, ShoppingCart, Plus, Minus, X, Clock, MapPin, Star, Loader2, CheckCircle } from 'lucide-react'
+import { ArrowLeft, ShoppingCart, Plus, Minus, X, Clock, MapPin, Star, Loader2, CheckCircle, Crown, ShoppingBag, Coffee } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
 import BottomNav from '@/components/ui/BottomNav'
-import { POINTS_PER_ETB } from '@/lib/constants'
+import { POINTS_PER_ETB, GOLD_TOGO_DISCOUNT_PCT, TIER_THRESHOLDS } from '@/lib/constants'
 
 const CATEGORY_EMOJI: Record<string, string> = {
   Breakfast: '🍳',
@@ -33,6 +34,8 @@ interface MenuItem {
   price: number
   category: string
   bonusPoints: number
+  rewardPoints?: number
+  previewOnly?: boolean
 }
 
 interface Branch {
@@ -44,17 +47,26 @@ interface Branch {
 type CartItem = MenuItem & { qty: number }
 
 export default function OrderPage() {
-  const { status } = useSession()
+  const { data: session, status } = useSession()
   const router = useRouter()
   const [menu, setMenu] = useState<MenuItem[]>([])
   const [branches, setBranches] = useState<Branch[]>([])
   const [selectedBranch, setSelectedBranch] = useState('')
+  const [fulfillmentType, setFulfillmentType] = useState<'TO_GO' | 'DINE_IN'>('TO_GO')
+  const [userTier, setUserTier] = useState<string>('BRONZE')
+  const [userPoints, setUserPoints] = useState<number>(0)
   const [loadingMenu, setLoadingMenu] = useState(true)
   const [category, setCategory] = useState('All')
   const [cart, setCart] = useState<CartItem[]>([])
   const [showCart, setShowCart] = useState(false)
   const [placing, setPlacing] = useState(false)
-  const [orderedInfo, setOrderedInfo] = useState<{ orderNumber: string; pointsEarned: number } | null>(null)
+  const [orderedInfo, setOrderedInfo] = useState<{
+    orderNumber: string
+    pointsEarned: number
+    discountAmount: number
+    totalAmount: number
+    fulfillmentType: 'TO_GO' | 'DINE_IN'
+  } | null>(null)
   const [notes, setNotes] = useState('')
 
   useEffect(() => {
@@ -65,23 +77,42 @@ export default function OrderPage() {
     Promise.all([
       fetch('/api/products').then((r) => (r.ok ? r.json() : { products: [] })),
       fetch('/api/branches').then((r) => (r.ok ? r.json() : { branches: [] })),
+      status === 'authenticated'
+        ? fetch('/api/user/me').then((r) => (r.ok ? r.json() : null))
+        : Promise.resolve(null),
     ])
-      .then(([p, b]) => {
+      .then(([p, b, u]) => {
         setMenu(p.products || [])
         setBranches(b.branches || [])
         if (b.branches?.length) setSelectedBranch(b.branches[0].id)
+        if (u?.user) {
+          setUserTier(u.user.tier || 'BRONZE')
+          setUserPoints(u.user.points || 0)
+        } else if ((session?.user as any)?.tier) {
+          setUserTier((session?.user as any).tier)
+        }
       })
       .finally(() => setLoadingMenu(false))
-  }, [])
+  }, [status, session])
 
+  const isGoldOrVip = ['GOLD', 'VIP'].includes(userTier)
   const categories = ['All', ...Array.from(new Set(menu.map((m) => m.category)))]
   const filtered = category === 'All' ? menu : menu.filter((m) => m.category === category)
-  const cartTotal = cart.reduce((s, i) => s + i.price * i.qty, 0)
+
+  const cartSubtotal = cart.reduce((s, i) => s + i.price * i.qty, 0)
+  const discountAmount =
+    fulfillmentType === 'TO_GO' && isGoldOrVip
+      ? Math.round(cartSubtotal * (GOLD_TOGO_DISCOUNT_PCT / 100) * 100) / 100
+      : 0
+  const cartTotal = Math.max(0, Math.round((cartSubtotal - discountAmount) * 100) / 100)
   const cartBonusPoints = cart.reduce((s, i) => s + (i.bonusPoints || 0) * i.qty, 0)
   const cartPoints = Math.floor(cartTotal / POINTS_PER_ETB) + cartBonusPoints
   const cartCount = cart.reduce((s, i) => s + i.qty, 0)
 
   const addToCart = (item: MenuItem) => {
+    if (item.previewOnly) {
+      return toast.info('Menu catalog preview — ask staff to sync menu products in Admin first.')
+    }
     setCart((prev) => {
       const existing = prev.find((c) => c.id === item.id)
       if (existing) return prev.map((c) => (c.id === item.id ? { ...c, qty: c.qty + 1 } : c))
@@ -106,6 +137,7 @@ export default function OrderPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           branchId: selectedBranch,
+          fulfillmentType,
           notes: notes.trim() || undefined,
           paymentMethod: 'cash',
           items: cart.map((i) => ({ productId: i.id, quantity: i.qty })),
@@ -116,6 +148,9 @@ export default function OrderPage() {
       setOrderedInfo({
         orderNumber: data.order?.orderNumber || '',
         pointsEarned: data.pointsEarned ?? cartPoints,
+        discountAmount: data.discountAmount ?? discountAmount,
+        totalAmount: data.totalAmount ?? cartTotal,
+        fulfillmentType,
       })
       setCart([])
       setNotes('')
@@ -140,10 +175,18 @@ export default function OrderPage() {
           </div>
           <h2 className="font-display text-2xl font-bold text-amber-900 mb-2">Order Placed! 🎉</h2>
           {orderedInfo.orderNumber && (
-            <p className="text-xs font-mono text-amber-600 mb-2">{orderedInfo.orderNumber}</p>
+            <p className="text-xs font-mono text-amber-600 mb-2">
+              {orderedInfo.orderNumber} · {orderedInfo.fulfillmentType === 'TO_GO' ? 'TO-GO' : 'Dine-In'}
+            </p>
           )}
-          <p className="text-amber-700/70 mb-2">Your order is being prepared. Pay on pickup.</p>
-          <p className="text-amber-600 font-semibold mb-6">Earn {orderedInfo.pointsEarned} points when your order is completed.</p>
+          {orderedInfo.discountAmount > 0 && (
+            <p className="text-xs font-semibold text-green-700 bg-green-50 border border-green-200 rounded-xl px-3 py-1.5 mb-2">
+              👑 Gold {GOLD_TOGO_DISCOUNT_PCT}% TO-GO Discount Saved: {orderedInfo.discountAmount} ETB
+            </p>
+          )}
+          <p className="text-amber-900 font-bold text-base mb-1">Total: {orderedInfo.totalAmount} ETB</p>
+          <p className="text-amber-700/70 text-sm mb-2">Your order is being prepared. Pay on pickup.</p>
+          <p className="text-amber-600 font-semibold mb-6">+{orderedInfo.pointsEarned} points credited!</p>
           <div className="flex gap-3">
             <Button onClick={() => setOrderedInfo(null)} variant="outline" className="flex-1 border-amber-300 text-amber-700">
               Order More
@@ -158,16 +201,17 @@ export default function OrderPage() {
   }
 
   const activeBranch = branches.find((b) => b.id === selectedBranch)
+  const ptsToGold = Math.max(0, TIER_THRESHOLDS.GOLD - userPoints)
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-50 to-orange-50">
-      <header className="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-amber-100">
+    <div className="min-h-screen bg-gradient-to-b from-amber-50 to-orange-50 dark:from-zinc-950 dark:to-zinc-900">
+      <header className="bg-white/85 dark:bg-zinc-900/85 backdrop-blur-xl sticky top-0 z-50 border-b border-amber-100 dark:border-zinc-800">
         <div className="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
-          <Link href="/dashboard" className="flex items-center gap-2 text-amber-700 hover:text-amber-900">
+          <Link href="/dashboard" className="flex items-center gap-2 text-amber-700 dark:text-amber-400 hover:text-amber-900">
             <ArrowLeft className="w-5 h-5" /><span className="font-medium">Back</span>
           </Link>
-          <h1 className="font-display text-lg font-bold text-amber-900">Order Ahead</h1>
-          <button onClick={() => setShowCart(true)} className="relative w-10 h-10 bg-amber-500 rounded-xl flex items-center justify-center shadow-md">
+          <h1 className="font-display text-lg font-bold text-amber-900 dark:text-amber-100">Order Ahead</h1>
+          <button onClick={() => setShowCart(true)} className="relative w-10 h-10 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl flex items-center justify-center shadow-md">
             <ShoppingCart className="w-5 h-5 text-white" />
             {cartCount > 0 && (
               <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 rounded-full text-white text-xs font-bold flex items-center justify-center">{cartCount}</span>
@@ -181,7 +225,7 @@ export default function OrderPage() {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-r from-amber-500 to-orange-600 rounded-2xl p-4 flex items-center gap-4 mb-5 shadow-lg"
+          className="bg-gradient-to-r from-amber-500 to-orange-600 rounded-2xl p-4 flex items-center gap-4 mb-3 shadow-lg"
         >
           <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center flex-shrink-0">
             <Clock className="w-6 h-6 text-white" />
@@ -209,6 +253,49 @@ export default function OrderPage() {
             </div>
           )}
         </motion.div>
+
+        {/* Fulfillment toggle + Gold 10% TO-GO perk banner */}
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl p-3 border border-amber-100 dark:border-zinc-800 shadow-sm mb-4 space-y-2.5">
+          <div className="grid grid-cols-2 gap-2 p-1 bg-amber-50 dark:bg-zinc-800 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setFulfillmentType('TO_GO')}
+              className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                fulfillmentType === 'TO_GO' ? 'bg-amber-500 text-white shadow' : 'text-amber-800 hover:bg-amber-100'
+              }`}
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              TO-GO {isGoldOrVip && `(-${GOLD_TOGO_DISCOUNT_PCT}%)`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFulfillmentType('DINE_IN')}
+              className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                fulfillmentType === 'DINE_IN' ? 'bg-amber-500 text-white shadow' : 'text-amber-800 hover:bg-amber-100'
+              }`}
+            >
+              <Coffee className="w-3.5 h-3.5" />
+              Dine-In
+            </button>
+          </div>
+
+          {isGoldOrVip ? (
+            <div className="flex items-center gap-2 text-xs bg-gradient-to-r from-yellow-50 to-amber-50 border border-yellow-200 rounded-xl px-3 py-2 text-amber-900">
+              <Crown className="w-4 h-4 text-amber-600 flex-shrink-0" />
+              <span>
+                <strong>{userTier} Perk:</strong> {GOLD_TOGO_DISCOUNT_PCT}% off TO-GO orders{' '}
+                {fulfillmentType === 'TO_GO' ? 'applied automatically!' : '(switch to TO-GO to apply)'}
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 text-xs bg-amber-50/60 border border-amber-100 rounded-xl px-3 py-2 text-amber-700">
+              <Crown className="w-4 h-4 text-amber-500 flex-shrink-0" />
+              <span>
+                <strong>Gold Tier Perk:</strong> Get {GOLD_TOGO_DISCOUNT_PCT}% off all TO-GO orders ({ptsToGold.toLocaleString()} pts to Gold).
+              </span>
+            </div>
+          )}
+        </div>
 
         {/* Category tabs */}
         <div className="flex gap-2 overflow-x-auto pb-2 mb-5 scrollbar-hide">
@@ -243,13 +330,20 @@ export default function OrderPage() {
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.03 }}
-                  className="bg-white rounded-2xl p-4 border border-amber-100 shadow-sm hover:border-amber-300 hover:shadow-md transition-all flex flex-col"
+                  className="bg-white dark:bg-zinc-900 rounded-2xl p-4 border border-amber-100 dark:border-zinc-800 shadow-sm hover:border-amber-300 dark:hover:border-amber-600 hover:shadow-md transition-all flex flex-col"
                 >
-                  <div className="text-3xl mb-2">{CATEGORY_EMOJI[item.category] || '☕'}</div>
-                  <p className="font-bold text-amber-900 text-sm leading-tight">{item.name}</p>
-                  <p className="text-amber-500/70 text-xs mt-0.5 mb-2 leading-tight flex-1">{item.description}</p>
+                  <div className="flex items-start justify-between mb-2">
+                    <span className="text-3xl">{CATEGORY_EMOJI[item.category] || '☕'}</span>
+                    {item.rewardPoints && item.rewardPoints > 0 ? (
+                      <Badge className="bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800/50 text-[10px] px-1.5 py-0.5">
+                        {item.rewardPoints.toLocaleString()} pts
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <p className="font-bold text-amber-900 dark:text-amber-100 text-sm leading-tight">{item.name}</p>
+                  <p className="text-amber-500/80 dark:text-zinc-400 text-xs mt-0.5 mb-2 leading-tight flex-1">{item.description}</p>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="font-bold text-amber-800">{item.price} ETB</span>
+                    <span className="font-bold text-amber-800 dark:text-amber-300">{item.price} ETB</span>
                     <div className="flex items-center gap-0.5">
                       <Star className="w-3 h-3 text-amber-400 fill-current" />
                       <span className="text-amber-500 text-xs">+{estPts}</span>
@@ -288,7 +382,13 @@ export default function OrderPage() {
               <div className="w-8 h-8 bg-white/20 rounded-xl flex items-center justify-center">
                 <ShoppingCart className="w-4 h-4 text-white" />
               </div>
-              <span className="text-white font-bold">{cartCount} item{cartCount > 1 ? 's' : ''}</span>
+              <div className="text-left">
+                <span className="text-white font-bold block">{cartCount} item{cartCount > 1 ? 's' : ''}</span>
+                <span className="text-white/80 text-[11px]">
+                  {fulfillmentType === 'TO_GO' ? 'TO-GO' : 'Dine-In'}
+                  {discountAmount > 0 ? ` · Gold -${discountAmount} ETB` : ''}
+                </span>
+              </div>
             </div>
             <div className="text-right">
               <p className="text-white font-bold">{cartTotal} ETB</p>
@@ -311,7 +411,10 @@ export default function OrderPage() {
               className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden"
             >
               <div className="px-5 py-4 border-b border-amber-100 flex items-center justify-between">
-                <h3 className="font-display text-lg font-bold text-amber-900">Your Order</h3>
+                <div>
+                  <h3 className="font-display text-lg font-bold text-amber-900">Your Order</h3>
+                  <p className="text-xs text-amber-600">{fulfillmentType === 'TO_GO' ? 'TO-GO Pickup' : 'Dine-In'}</p>
+                </div>
                 <button onClick={() => setShowCart(false)} className="w-8 h-8 bg-amber-100 rounded-xl flex items-center justify-center text-amber-700 hover:bg-amber-200">
                   <X className="w-4 h-4" />
                 </button>
@@ -351,9 +454,19 @@ export default function OrderPage() {
                 />
               </div>
 
-              <div className="px-5 pb-5 space-y-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-amber-700 font-medium">Total</span>
+              <div className="px-5 pb-5 space-y-2">
+                <div className="flex justify-between items-center text-sm text-amber-700">
+                  <span>Subtotal</span>
+                  <span>{cartSubtotal} ETB</span>
+                </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between items-center text-sm text-green-700 font-semibold">
+                    <span>👑 Gold {GOLD_TOGO_DISCOUNT_PCT}% TO-GO Discount</span>
+                    <span>-{discountAmount} ETB</span>
+                  </div>
+                )}
+                <div className="flex justify-between items-center pt-1 border-t border-amber-100">
+                  <span className="text-amber-800 font-semibold">Total</span>
                   <span className="font-bold text-amber-900 text-lg">{cartTotal} ETB</span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
@@ -363,9 +476,9 @@ export default function OrderPage() {
                 <Button
                   onClick={placeOrder}
                   disabled={placing || cart.length === 0}
-                  className="w-full h-12 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold shadow-lg"
+                  className="w-full h-12 mt-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold shadow-lg"
                 >
-                  {placing ? <Loader2 className="w-5 h-5 animate-spin" /> : `Place Order (Cash on Pickup) • ${cartTotal} ETB`}
+                  {placing ? <Loader2 className="w-5 h-5 animate-spin" /> : `Place ${fulfillmentType === 'TO_GO' ? 'TO-GO' : 'Dine-In'} Order • ${cartTotal} ETB`}
                 </Button>
               </div>
             </motion.div>

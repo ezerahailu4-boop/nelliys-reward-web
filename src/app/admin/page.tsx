@@ -32,6 +32,7 @@ const NAV = [
   { icon: UserCheck, label: 'Employees', href: '/admin/employees' },
   { icon: Shield, label: 'Fraud', href: '/admin/fraud' },
   { icon: Bell, label: 'Campaigns', href: '/admin/campaigns' },
+  { icon: MessageSquare, label: 'Feedback', href: '/admin/feedback' },
   { icon: MessageSquare, label: 'Notify Users', href: '/admin/notify' },
   { icon: Settings, label: 'Settings', href: '/admin/settings' },
 ]

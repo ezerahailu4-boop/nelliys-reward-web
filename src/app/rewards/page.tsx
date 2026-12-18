@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
 import BottomNav from '@/components/ui/BottomNav'
 import { useTranslations } from '@/lib/i18n'
-import { REVIEW_BONUS } from '@/lib/constants'
+import { REVIEW_BONUS, POINTS_PER_ETB, POINT_VALUE_ETB } from '@/lib/constants'
 import type { LangCode } from '@/lib/constants'
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -204,6 +204,10 @@ export default function RewardsPage() {
         {tab === 'catalog' && (
           loading ? <CatalogSkeleton /> : (
             <div className="space-y-3">
+              <div className="bg-amber-50 dark:bg-zinc-900 border border-amber-200 dark:border-zinc-700 rounded-2xl px-4 py-3 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2">
+                <span><strong>Point Value:</strong> 1 pt / {POINTS_PER_ETB} ETB earned · 1,000 pts ≈ {Math.round(1000 * POINT_VALUE_ETB)} ETB value</span>
+                <span className="font-bold whitespace-nowrap">Your value: ≈ {Math.round(userPoints * POINT_VALUE_ETB).toLocaleString()} ETB</span>
+              </div>
               {catalog.length === 0 ? (
                 <div className="text-center py-16">
                   <Gift className="w-16 h-16 text-amber-200 mx-auto mb-4" />
@@ -228,9 +232,14 @@ export default function RewardsPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-bold text-amber-950 dark:text-amber-100 text-sm">{item.title}</p>
-                      <div className="flex items-center gap-1 mt-1">
-                        <Star className="w-3.5 h-3.5 text-amber-500 fill-current" />
-                        <span className="text-amber-600 dark:text-amber-400 text-xs font-bold">{item.pointsCost} pts</span>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="inline-flex items-center gap-1">
+                          <Star className="w-3.5 h-3.5 text-amber-500 fill-current" />
+                          <span className="text-amber-600 dark:text-amber-400 text-xs font-bold">{item.pointsCost.toLocaleString()} pts</span>
+                        </span>
+                        {item.value > 0 && (
+                          <span className="text-[11px] text-amber-700/70 dark:text-zinc-400">({item.value} ETB value)</span>
+                        )}
                       </div>
                       {!canAfford && (
                         <p className="text-xs text-gray-400 mt-0.5">Need {item.pointsCost - userPoints} more pts</p>

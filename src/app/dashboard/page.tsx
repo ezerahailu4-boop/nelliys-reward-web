@@ -11,15 +11,16 @@ import {
   Coffee, Scan, Gift, Wallet, Clock, Star, Crown, ChevronRight,
   Bell, Settings, LogOut, History, TrendingUp, Users, CreditCard,
   QrCode, Award, Calendar, Cake, MessageCircle, Loader2, ExternalLink,
-  Trophy, Medal, X
+  Trophy, Medal, X, BookOpen, MessageSquare
 } from 'lucide-react'
 import BottomNav from '@/components/ui/BottomNav'
+import MenuPopupModal from '@/components/MenuPopupModal'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
 import { requestPushPermission, onForegroundMessage } from '@/lib/firebaseClient'
-import { TIER_STYLES, TIER_NEXT, TIER_MIN, TIER_PERKS, REVIEW_BONUS } from '@/lib/constants'
+import { TIER_STYLES, TIER_NEXT, TIER_MIN, TIER_PERKS, REVIEW_BONUS, POINT_VALUE_ETB, GOLD_TOGO_DISCOUNT_PCT } from '@/lib/constants'
 import { useTranslations } from '@/lib/i18n'
 
 // Animated counter hook
@@ -112,6 +113,7 @@ function Dashboard() {
   const [unreadCount, setUnreadCount] = useState(0)
   const [showNotifications, setShowNotifications] = useState(false)
   const [showTierPerks, setShowTierPerks] = useState(false)
+  const [showMenuPopup, setShowMenuPopup] = useState(false)
   const [redeemConfirm, setRedeemConfirm] = useState<RewardItem | null>(null)
 
   useEffect(() => {
@@ -241,6 +243,7 @@ function Dashboard() {
 
   const menuItems = [
     { icon: Calendar, label: t('orderAhead'), href: '/order' },
+    { icon: MessageSquare, label: 'Feedback & Follow-Up', href: '/feedback' },
     { icon: Cake, label: t('claimBirthday'), href: '/profile' },
     { icon: Users, label: t('referFriends'), href: '/referral' },
     { icon: CreditCard, label: 'Gift Cards', href: '/rewards' },
@@ -324,11 +327,20 @@ function Dashboard() {
                   <div>
                     <p className="text-white/70 text-xs uppercase tracking-wider">{t('points')}</p>
                     <p className="text-4xl font-bold">{animatedPoints.toLocaleString()}</p>
+                    <p className="text-white/75 text-[11px] mt-0.5">
+                      ≈ {Math.round(points * POINT_VALUE_ETB).toLocaleString()} ETB reward value · 1 pt / 30 ETB
+                    </p>
                   </div>
                   <button onClick={() => setShowTierPerks(true)}>
                     <Badge className="bg-white/20 text-white border-0 text-xs hover:bg-white/30 cursor-pointer">{tier} ▸ Perks</Badge>
                   </button>
                 </div>
+                {['GOLD', 'VIP'].includes(tier) && (
+                  <div className="mb-3 px-3 py-1.5 rounded-xl bg-white/15 text-xs font-semibold text-yellow-100 flex items-center gap-1.5">
+                    <Crown className="w-3.5 h-3.5" />
+                    <span>{tier} Perk Active: {GOLD_TOGO_DISCOUNT_PCT}% off TO-GO orders</span>
+                  </div>
+                )}
                 {tier !== 'VIP' && (
                   <>
                     <div className="h-2 bg-white/20 rounded-full overflow-hidden">
@@ -389,6 +401,26 @@ function Dashboard() {
               </div>
             </Link>
           ))}
+        </motion.div>
+
+        {/* Quick Pop-Up Menu Button */}
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.11 }} className="mt-4">
+          <button
+            type="button"
+            onClick={() => setShowMenuPopup(true)}
+            className="w-full bg-white dark:bg-zinc-900 border border-amber-200 dark:border-zinc-700 rounded-2xl p-3.5 flex items-center justify-between shadow-sm hover:border-amber-400 transition-all"
+          >
+            <div className="flex items-center gap-3 text-left">
+              <div className="w-10 h-10 bg-amber-100 dark:bg-amber-900/40 rounded-xl flex items-center justify-center">
+                <BookOpen className="w-5 h-5 text-amber-700 dark:text-amber-300" />
+              </div>
+              <div>
+                <p className="font-bold text-amber-900 dark:text-amber-100 text-sm">Browse Pop-Up Menu &amp; Point Prices</p>
+                <p className="text-amber-600/80 dark:text-zinc-400 text-xs">See ETB prices, point costs &amp; Gold {GOLD_TOGO_DISCOUNT_PCT}% TO-GO savings</p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-amber-400" />
+          </button>
         </motion.div>
 
         {/* Google Review Banner */}
@@ -847,6 +879,12 @@ function Dashboard() {
         </motion.div>
       </main>
 
+      <MenuPopupModal
+        open={showMenuPopup}
+        onClose={() => setShowMenuPopup(false)}
+        userTier={tier}
+        userPoints={points}
+      />
       <BottomNav />
     </div>
   )
