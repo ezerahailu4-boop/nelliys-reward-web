@@ -267,9 +267,6 @@ export default function HomePage() {
               </div>
 
               <div className="mt-8 flex flex-wrap justify-center lg:justify-start gap-2">
-                <p className="rounded-full border border-white/20 bg-black/25 px-4 py-2 text-sm font-medium text-white/85 backdrop-blur-sm">
-                  1 pt / 30 ETB · 1,000 pts ≈ 80 ETB value
-                </p>
                 <p className="rounded-full border border-yellow-400/30 bg-yellow-500/20 px-4 py-2 text-sm font-medium text-yellow-200 backdrop-blur-sm">
                   👑 Gold Tier: 10% Off TO-GO
                 </p>
