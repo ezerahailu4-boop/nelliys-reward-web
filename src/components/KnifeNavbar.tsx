@@ -135,13 +135,17 @@ export default function KnifeNavbar({
                 </Link>
               )
             })}
+            <button type="button"
+              onClick={() => setMenuOpen(true)}
+              className="knav__link bg-transparent border-0 cursor-pointer"
+              title="Open Menu & Point Pricing">
+              <BookOpen size={14} aria-hidden="true" />
+              <span>Menu</span>
+              <span className="knav__underline" aria-hidden="true" />
+            </button>
           </nav>
 
           <div className="knav__actions">
-            <button type="button" className="knav__lang-btn" onClick={() => setMenuOpen(true)} title="Open Menu & Point Pricing">
-              <BookOpen size={14} />
-              <span className="knav__lang-label">Menu</span>
-            </button>
             <button type="button" className="knav__icon-btn" aria-label="Toggle theme" aria-pressed={resolvedTheme === 'dark'}
               onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
               <Sun className="knav__sun" size={16} />
@@ -266,6 +270,17 @@ export default function KnifeNavbar({
                     </motion.div>
                   )
                 })}
+                <motion.div
+                  initial={{ opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: navLinks.length * 0.05 + 0.1 }}>
+                  <button type="button"
+                    className="knav__mob-link w-full bg-transparent border-0 cursor-pointer text-left"
+                    onClick={() => { setMobileOpen(false); setMenuOpen(true) }}>
+                    <span className="knav__mob-link-icon"><BookOpen size={20} /></span>
+                    <span>Menu &amp; Points</span>
+                  </button>
+                </motion.div>
               </div>
 
               {/* Language + theme row */}
