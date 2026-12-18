@@ -276,61 +276,8 @@ export default function HomePage() {
               </div>
             </motion.div>
 
-            {/* Right — Glassmorphic Loyalty & Menu Preview Card */}
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, delay: 0.25 }}
-              className="hidden lg:block"
-            >
-              <div className="bg-black/45 backdrop-blur-xl border border-white/15 rounded-3xl p-6 shadow-2xl max-w-md ml-auto space-y-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-amber-300 text-xs font-bold uppercase tracking-widest">Loyalty Snapshot</p>
-                    <h3 className="font-display text-2xl font-bold text-white mt-0.5">Every Sip Counts</h3>
-                  </div>
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-lg">
-                    <Crown className="w-6 h-6 text-white" />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl bg-white/10 border border-white/10 p-3.5">
-                    <p className="text-white/60 text-xs">Earn Rate</p>
-                    <p className="text-white font-bold text-lg mt-0.5">1 pt / 30 ETB</p>
-                    <p className="text-amber-300/90 text-[11px]">Up to 2× on VIP</p>
-                  </div>
-                  <div className="rounded-2xl bg-white/10 border border-white/10 p-3.5">
-                    <p className="text-white/60 text-xs">Point Value</p>
-                    <p className="text-white font-bold text-lg mt-0.5">1,000 pts</p>
-                    <p className="text-emerald-300 text-[11px]">≈ 80 ETB Espresso</p>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl bg-gradient-to-r from-yellow-500/20 to-amber-500/20 border border-yellow-400/30 p-4 flex items-center gap-3">
-                  <Sparkles className="w-5 h-5 text-yellow-300 flex-shrink-0" />
-                  <div>
-                    <p className="text-white font-semibold text-sm">Gold Tier Perk: 10% Off TO-GO</p>
-                    <p className="text-white/75 text-xs">Automatic discount on every TO-GO order at Gold &amp; VIP.</p>
-                  </div>
-                </div>
-
-                <div className="flex gap-2.5">
-                  <Button
-                    type="button"
-                    onClick={() => setMenuModalOpen(true)}
-                    className="flex-1 bg-white text-amber-950 hover:bg-amber-50 font-bold"
-                  >
-                    <Coffee className="w-4 h-4 mr-2" /> Open Menu Pop-Up
-                  </Button>
-                  <Link href="/register" className="flex-1">
-                    <Button variant="outline" className="w-full border-white/30 bg-white/5 text-white hover:bg-white/15 font-semibold">
-                      Get 100 Pts
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </motion.div>
+            {/* Right — placeholder to keep grid balance on desktop */}
+            <div className="hidden lg:block" />
           </div>
         </div>
 
