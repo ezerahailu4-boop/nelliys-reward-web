@@ -11,6 +11,12 @@ import {
   TIER_PERKS,
 } from '../src/lib/constants'
 import { FULL_MENU_ITEMS } from '../src/lib/menuCatalog'
+import {
+  parseZooryaOrderPayload,
+  verifyZooryaSecret,
+  signReceiptQrPayload,
+} from '../src/lib/zoorya'
+import crypto from 'node:crypto'
 
 test('toE164 normalizes Ethiopian local and international phone formats', () => {
   assert.equal(toE164('0912345678'), '+251912345678')
@@ -66,4 +72,42 @@ test('rateLimit allows up to limit requests within window and blocks excess', ()
   assert.equal(rateLimit(key, 2, 10_000), true)
   assert.equal(rateLimit(key, 2, 10_000), true)
   assert.equal(rateLimit(key, 2, 10_000), false)
+})
+
+test('zoorya webhook parser normalizes Odoo snake_case payloads and signs scannable QR', () => {
+  const parsed = parseZooryaOrderPayload({
+    fs_number: 'FS-00991',
+    amount_total: 850,
+    customer_phone: '0912345678',
+    lines: [{ product_name: 'Healthy Tuna Sandwich', qty: 2 }],
+  })
+  assert.equal(parsed.receiptNumber, 'FS-00991')
+  assert.equal(parsed.amount, 850)
+  assert.equal(parsed.customerPhone, '0912345678')
+  assert.deepEqual(parsed.items, [{ name: 'Healthy Tuna Sandwich', qty: 2 }])
+  assert.equal(parsed.mode, 'auto')
+
+  assert.equal(verifyZooryaSecret('secret-123', 'secret-123'), true)
+  assert.equal(verifyZooryaSecret('wrong', 'secret-123'), false)
+  assert.equal(verifyZooryaSecret(null, 'secret-123'), false)
+
+  const { qrData, sig, ts } = signReceiptQrPayload({
+    receiptNumber: parsed.receiptNumber,
+    branchId: 'branch_main',
+    amount: parsed.amount,
+    items: parsed.items,
+    secret: 'test-qr-secret',
+    ts: 1700000000000,
+  })
+  const decoded = JSON.parse(qrData)
+  assert.equal(decoded.type, 'receipt')
+  assert.equal(decoded.receiptNumber, 'FS-00991')
+  assert.equal(decoded.amount, 850)
+  assert.equal(decoded.ts, ts)
+  const expectedSig = crypto
+    .createHmac('sha256', 'test-qr-secret')
+    .update('FS-00991:branch_main:850:1700000000000')
+    .digest('hex')
+  assert.equal(sig, expectedSig)
+  assert.equal(decoded.sig, expectedSig)
 })
