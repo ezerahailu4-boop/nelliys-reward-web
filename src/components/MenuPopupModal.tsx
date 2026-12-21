@@ -21,13 +21,18 @@ interface MenuItem {
 
 const CATEGORY_EMOJI: Record<string, string> = {
   Coffee: '☕',
-  Drinks: '🧊',
+  Drinks: '🥤',
   Tea: '🍵',
-  Pastries: '🥐',
+  Smoothies: '🥛',
+  Juices: '🧃',
+  Viennoiserie: '🥐',
+  Pastries: '🍰',
   Breakfast: '🍳',
   Wraps: '🌯',
   Sandwiches: '🥪',
   Burgers: '🍔',
+  Spaghetti: '🍝',
+  Salads: '🥗',
   Extras: '✨',
 }
 

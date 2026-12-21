@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
 
     const bonusPoints = body.items.reduce((sum, item) => {
       const p = productMap.get(item.productId)!
-      return sum + Math.max(p.bonusPoints || 0, p.rewardPoints || 0) * item.qty
+      return sum + Math.max(0, p.bonusPoints || 0) * item.qty
     }, 0)
 
     const pointsEarned = calcPoints(totalAmount) + bonusPoints

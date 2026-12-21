@@ -33,11 +33,16 @@ const CATEGORY_EMOJI: Record<string, string> = {
   Wraps: '🌯',
   Sandwiches: '🥪',
   Burgers: '🍔',
+  Spaghetti: '🍝',
+  Salads: '🥗',
   Extras: '➕',
+  Smoothies: '🥛',
+  Juices: '🧃',
+  Viennoiserie: '🥐',
   Coffee: '☕',
   Tea: '🍵',
   Drinks: '🥤',
-  Pastries: '🥐',
+  Pastries: '🍰',
 }
 
 export default function POSPage() {

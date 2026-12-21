@@ -48,7 +48,8 @@ export async function POST(req: NextRequest) {
       receiptNumber: body.receiptNumber,
       branchId: body.branchId,
       amount: body.amount,
-      items: body.items,
+      // Omit redundant price field to keep the QR code compact and easy to scan
+      items: body.items.map(({ name, qty }) => ({ name, qty })),
       ts,
       sig,
     })

@@ -28,7 +28,9 @@ interface Branch {
 
 const CATEGORY_EMOJI: Record<string, string> = {
   Breakfast: '🍳', Wraps: '🌯', Sandwiches: '🥪', Burgers: '🍔',
-  Extras: '➕', Coffee: '☕', Tea: '🍵', Drinks: '🥤', Pastries: '🥐',
+  Spaghetti: '🍝', Salads: '🥗', Smoothies: '🥛', Juices: '🧃',
+  Viennoiserie: '🥐', Extras: '➕', Coffee: '☕', Tea: '🍵',
+  Drinks: '🥤', Pastries: '🍰',
 }
 
 const STORED_PIN_KEY = 'pos_pin'

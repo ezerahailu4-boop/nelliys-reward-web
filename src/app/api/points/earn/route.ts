@@ -16,9 +16,12 @@ function getQrSecret(): string | null {
 
 function verifyReceiptQr(payload: string, sig: string): boolean {
   const secret = getQrSecret()
-  if (!secret) return false
+  if (!secret || typeof payload !== 'string' || typeof sig !== 'string') return false
+  if (!/^[a-f0-9]{64}$/i.test(sig)) return false
   const expected = crypto.createHmac('sha256', secret).update(payload).digest('hex')
-  return expected === sig
+  const a = Buffer.from(expected, 'hex')
+  const b = Buffer.from(sig, 'hex')
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
 }
 
 // CNET QR codes are from an external POS system with an encrypted payload.
@@ -51,7 +54,9 @@ export async function POST(req: NextRequest) {
   if (error) return error
 
   try {
-    const { qrCode } = schema.parse(await req.json())
+    const { qrCode: rawQrCode } = schema.parse(await req.json())
+    const qrCode = rawQrCode.trim()
+    if (!qrCode) return NextResponse.json({ error: 'QR code is empty' }, { status: 400 })
     const userId = (session!.user as any).id
 
     let parsed: any = null
@@ -62,6 +67,7 @@ export async function POST(req: NextRequest) {
       if (QR_SCAN_POINTS <= 0) {
         return NextResponse.json({
           error: 'QR check-in points are currently disabled. Please upload your receipt photo to earn points!',
+          suggestUpload: true,
         }, { status: 400 })
       }
       // Use a hash of the QR as the dedup key so reference length stays bounded
@@ -108,6 +114,7 @@ export async function POST(req: NextRequest) {
       if (QR_SCAN_POINTS <= 0) {
         return NextResponse.json({
           error: 'Member QR scan points are currently disabled. Use receipt QR or receipt photo upload.',
+          suggestUpload: true,
         }, { status: 400 })
       }
       const targetId = parsed.userId
@@ -149,8 +156,18 @@ export async function POST(req: NextRequest) {
     if (parsed?.type === 'receipt') {
       const { receiptNumber, branchId, items, amount, ts, sig } = parsed
 
-      if (!receiptNumber || !branchId || !amount || !ts || !sig)
+      if (
+        typeof receiptNumber !== 'string' || !receiptNumber.trim() ||
+        typeof branchId !== 'string' || !branchId.trim() ||
+        typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0 || amount > 500000 ||
+        typeof ts !== 'number' || !Number.isFinite(ts) ||
+        typeof sig !== 'string' || !sig
+      ) {
         return NextResponse.json({ error: 'Invalid receipt QR code' }, { status: 400 })
+      }
+
+      if (ts > Date.now() + 5 * 60 * 1000)
+        return NextResponse.json({ error: 'Invalid receipt QR timestamp' }, { status: 400 })
 
       if (Date.now() - ts > 30 * 24 * 60 * 60 * 1000)
         return NextResponse.json({ error: 'This receipt QR has expired' }, { status: 400 })
@@ -172,19 +189,25 @@ export async function POST(req: NextRequest) {
       const multiplier = Math.max(tierMultiplier, campaignMultiplier)
 
       let bonusPoints = 0
-      if (Array.isArray(items) && items.length > 0) {
-        const itemNames = items.map((i: any) => i.name)
+      const validItems = Array.isArray(items)
+        ? items.filter((i: any) =>
+            typeof i?.name === 'string' &&
+            i.name.trim().length > 0 &&
+            (i.qty === undefined || (Number.isInteger(i.qty) && i.qty > 0 && i.qty <= 99))
+          )
+        : []
+      if (validItems.length > 0) {
+        const itemNames = Array.from(new Set(validItems.map((i: any) => i.name)))
         const menuProducts = await prisma.product.findMany({
           where: { name: { in: itemNames }, isAvailable: true },
-          select: { name: true, bonusPoints: true, rewardPoints: true },
+          select: { name: true, bonusPoints: true },
         })
         const bonusMap = Object.fromEntries(
-          menuProducts.map(p => [p.name, Math.max(p.bonusPoints || 0, p.rewardPoints || 0)])
+          menuProducts.map(p => [p.name, Math.max(0, p.bonusPoints || 0)])
         )
-        for (const item of items) {
+        for (const item of validItems) {
           bonusPoints += (bonusMap[item.name] || 0) * (item.qty || 1)
         }
-
       }
 
       const basePoints = Math.floor(calcPoints(amount) * multiplier)
@@ -208,7 +231,8 @@ export async function POST(req: NextRequest) {
       ])
 
       const newTier = calcTier(updatedUser.points)
-      if (newTier !== updatedUser.tier) {
+      const tierUpgraded = newTier !== updatedUser.tier ? newTier : null
+      if (tierUpgraded) {
         await prisma.user.update({ where: { id: userId }, data: { tier: newTier as any } })
         notifyTierUpgrade(userId).catch(() => {})
       } else {
@@ -216,7 +240,7 @@ export async function POST(req: NextRequest) {
         if (updatedUser.email) sendPointsEarnedEmail(updatedUser.email, pointsEarned, updatedUser.points, branch.name).catch(() => {})
       }
 
-      return NextResponse.json({ points: pointsEarned, total: updatedUser.points, branch: branch.name, amount, multiplier, bonusPoints })
+      return NextResponse.json({ points: pointsEarned, total: updatedUser.points, branch: branch.name, amount, multiplier, bonusPoints, tierUpgraded })
     }
 
     // --- Branch QR scan (Store check-in QR scan disabled: points are awarded based on spend via Receipt Photo Upload) ---
@@ -224,6 +248,7 @@ export async function POST(req: NextRequest) {
     if (branch) {
       return NextResponse.json({
         error: 'Store check-in scans are disabled. Please use "Upload Receipt" to earn points based on your purchase amount!',
+        suggestUpload: true,
       }, { status: 400 })
     }
 
@@ -248,9 +273,10 @@ export async function POST(req: NextRequest) {
     })
     */
 
-    return NextResponse.json({ error: 'Invalid QR code. Please upload your receipt photo to earn points.' }, { status: 404 })
+    return NextResponse.json({ error: 'Invalid QR code. Please upload your receipt photo to earn points.', suggestUpload: true }, { status: 404 })
   } catch (err: any) {
-    if (err.name === 'ZodError') return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+    if (err?.code === 'P2002') return NextResponse.json({ error: 'This receipt has already been scanned for points' }, { status: 409 })
+    if (err?.name === 'ZodError') return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
     return NextResponse.json({ error: 'Failed to process QR scan' }, { status: 500 })
   }
 }

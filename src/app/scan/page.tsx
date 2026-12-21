@@ -15,7 +15,7 @@ export default function ScanPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
   const [scanning, setScanning] = useState(false)
-  const [result, setResult] = useState<{ success: boolean; message: string; data?: any } | null>(null)
+  const [result, setResult] = useState<{ success: boolean; message: string; suggestUpload?: boolean; data?: any } | null>(null)
   const [manualCode, setManualCode] = useState('')
   const [showManual, setShowManual] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -34,6 +34,7 @@ export default function ScanPage() {
 
   const startScanner = async () => {
     processedRef.current = false
+    setResult(null)
     setScanning(true)
     try {
       const reader = new BrowserMultiFormatReader()
@@ -43,12 +44,11 @@ export default function ScanPage() {
       await reader.decodeFromConstraints(
         constraints,
         videoRef.current!,
-        async (result, err) => {
-          if (!result || processedRef.current) return
-          if (!result) return
+        async (scanResult) => {
+          if (!scanResult || processedRef.current) return
           processedRef.current = true
           stopScanner()
-          await handleScan(result.getText())
+          await handleScan(scanResult.getText())
         }
       )
     } catch (err: any) {
@@ -59,11 +59,11 @@ export default function ScanPage() {
         await reader2.decodeFromConstraints(
           { video: true },
           videoRef.current!,
-          async (result, _err2) => {
-            if (!result || processedRef.current) return
+          async (scanResult) => {
+            if (!scanResult || processedRef.current) return
             processedRef.current = true
             stopScanner()
-            await handleScan(result.getText())
+            await handleScan(scanResult.getText())
           }
         )
       } catch (err2: any) {
@@ -86,7 +86,9 @@ export default function ScanPage() {
     setScanning(false)
   }
 
-  const handleScan = async (qrCode: string) => {
+  const handleScan = async (rawCode: string) => {
+    const qrCode = rawCode.trim()
+    if (!qrCode) return
     setLoading(true)
     try {
       const res = await fetch('/api/points/earn', {
@@ -96,13 +98,13 @@ export default function ScanPage() {
       })
       const data = await res.json()
       if (!res.ok) {
-        setResult({ success: false, message: data.error || 'Invalid QR code' })
+        setResult({ success: false, message: data.error || 'Invalid QR code', suggestUpload: Boolean(data.suggestUpload) })
       } else {
         setResult({ success: true, message: `You earned ${data.points} points!`, data })
-        toast.success(`+${data.points} points earned!`)
+        toast.success(data.tierUpgraded ? `+${data.points} pts · Upgraded to ${data.tierUpgraded}!` : `+${data.points} points earned!`)
       }
     } catch {
-      setResult({ success: false, message: 'Failed to process QR code' })
+      setResult({ success: false, message: 'Failed to process QR code. Please check your connection and try again.' })
     } finally {
       setLoading(false)
     }
@@ -187,6 +189,11 @@ export default function ScanPage() {
                     animate={{ top: ['20%', '80%', '20%'] }}
                     transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
                   />
+                  <div className="absolute bottom-3 left-0 right-0 text-center">
+                    <span className="inline-block px-3 py-1 rounded-full bg-black/60 text-white/90 text-xs font-medium">
+                      Hold the receipt QR steady inside the frame
+                    </span>
+                  </div>
                 </>
               )}
             </div>
@@ -284,6 +291,11 @@ export default function ScanPage() {
                 <p className="text-lg font-bold text-amber-900 mb-1">{result.message}</p>
                 {result.data && (
                   <div className="text-amber-500 text-sm mb-5 space-y-1">
+                    {result.data.tierUpgraded && (
+                      <p className="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-1">
+                        🎉 Upgraded to {result.data.tierUpgraded} Tier!
+                      </p>
+                    )}
                     <p>{result.data.memberName ? `${result.data.memberName} · ` : ''}{result.data.branch}</p>
                     {result.data.amount && (
                       <p className="text-xs text-amber-400">
@@ -294,15 +306,15 @@ export default function ScanPage() {
                     <p className="font-semibold">Total: {result.data.total} pts</p>
                   </div>
                 )}
-                {result.success && !result.data?.amount && (
+                {((result.success && !result.data?.amount) || (!result.success && result.suggestUpload)) && (
                   <Link href="/upload" className="block mb-3">
                     <Button className="w-full h-12 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold">
-                      📸 Upload receipt photo for bonus points
+                      📸 Upload Receipt Photo Instead
                     </Button>
                   </Link>
                 )}
                 <div className="flex gap-3 mt-5">
-                  <Button onClick={() => { setResult(null); processedRef.current = false }} variant="outline" className="flex-1 border-amber-200 text-amber-700">
+                  <Button onClick={() => { setResult(null); processedRef.current = false; startScanner() }} variant="outline" className="flex-1 border-amber-200 text-amber-700">
                     Scan Again
                   </Button>
                   <Link href="/dashboard" className="flex-1">

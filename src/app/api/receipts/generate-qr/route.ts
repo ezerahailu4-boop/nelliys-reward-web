@@ -36,7 +36,9 @@ export async function POST(req: NextRequest) {
     const payload = `${receiptNumber}:${branchId}:${amount}:${ts}`
     const sig = crypto.createHmac('sha256', qrSecret).update(payload).digest('hex')
 
-    const qrData = JSON.stringify({ type: 'receipt', receiptNumber, branchId, amount, items, ts, sig })
+    // Omit redundant price field to keep the QR code compact and easy to scan
+    const compactItems = items.map(({ name, qty }) => ({ name, qty }))
+    const qrData = JSON.stringify({ type: 'receipt', receiptNumber, branchId, amount, items: compactItems, ts, sig })
 
     return NextResponse.json({ qrData })
   } catch (err: any) {
