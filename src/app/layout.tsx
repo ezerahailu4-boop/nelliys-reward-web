@@ -5,6 +5,7 @@ import { AuthProvider } from '@/components/providers/AuthProvider'
 import { ReactQueryProvider } from '@/components/providers/ReactQueryProvider'
 import { Toaster } from 'sonner'
 import KnifeNavbarWithLang from '@/components/KnifeNavbarWithLang'
+import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar'
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://nelliyrewards.com'),
@@ -74,6 +75,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AuthProvider>
             <ReactQueryProvider>
               <KnifeNavbarWithLang />
+              <ServiceWorkerRegistrar />
               {children}
               <Toaster
                 richColors

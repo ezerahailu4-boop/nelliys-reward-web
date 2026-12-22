@@ -2,6 +2,7 @@
   "name": "Nelliy's Rewards",
   "short_name": "Nelliy's",
   "description": "Ethiopia's Premier Coffee Loyalty Program — Scan, earn points & redeem rewards.",
+  "id": "/dashboard",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
